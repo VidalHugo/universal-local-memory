@@ -1,0 +1,117 @@
+{
+  "track": "hyper-full-l1",
+  "budgetTokens": 22500,
+  "l1BudgetRatio": 0.9,
+  "gpuRerank": true,
+  "datasetSha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+  "embedding": "text-embedding-3-small",
+  "observerModel": "gpt-4o-mini-2024-07-18",
+  "hyperPackSha256": "385a0d62029bd7e13271daa5581f5dcc0aa1903471d274f6c0c88c4d1636bd44",
+  "readerSystemSha256": "f8075b69529da9574dedc3a699da7a36f1ed9311283062b1258ffa783851fc23",
+  "reader": "gpt-5-mini",
+  "model": "gpt-5-mini-2025-08-07",
+  "requestParams": {
+    "model": "gpt-5-mini-2025-08-07",
+    "max_completion_tokens": 4096,
+    "reasoning_effort": "medium"
+  },
+  "judge": "gpt-4o-2024-08-06",
+  "official": {
+    "revision": "9e0b455f4ef0e2ab8f2e582289761153549043fc",
+    "hashes": {
+      "evaluate_qa.py": "ecce9c4c79dc89d99534ac17b383a5cbb5b9f0c69ee98adaf0684742e3d95251",
+      "print_qa_metrics.py": "e9283933a0cefb7a0ded7365e436ae3d1be5aac41853325e6155d83bf07607f0"
+    }
+  },
+  "hardware": {
+    "reranker": {
+      "model": "Qwen3-Reranker-0.6B",
+      "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+      "weightsSha256": "27cd75a405b9c1b46b59abfd88aaa209e6fed2a1972cde9b70e7659537c5e65b",
+      "start": {
+        "model": "Qwen3-Reranker-0.6B",
+        "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+        "dtype": "torch.float16",
+        "requests": 0,
+        "pairs": 0,
+        "input_tokens": 0,
+        "peakAllocatedMiB": 1136.36767578125
+      }
+    }
+  },
+  "questions": 500,
+  "fullL1Count": 499,
+  "avgTokens": 22419,
+  "contextSetSha256": "7eee25aa587b4fe30d8cd3fbe5812be4cfaf1edbacb556bab5e004d52fee6785",
+  "predictionsSha256": "79f74fda10bd18140af0baabcce7ba37a1a7cc9100b12bbbe42a7bda32a0473b",
+  "labelsSha256": "b876697cdc8ddab999f6b81afbb0b544b20c3a82c34ea652a19eb3802809d620",
+  "tasks": {
+    "single-session-user": {
+      "correct": 69,
+      "total": 70
+    },
+    "multi-session": {
+      "correct": 117,
+      "total": 133
+    },
+    "single-session-preference": {
+      "correct": 29,
+      "total": 30
+    },
+    "temporal-reasoning": {
+      "correct": 126,
+      "total": 133
+    },
+    "knowledge-update": {
+      "correct": 73,
+      "total": 78
+    },
+    "single-session-assistant": {
+      "correct": 53,
+      "total": 56
+    }
+  },
+  "overall": {
+    "correct": 467,
+    "total": 500
+  },
+  "taskAveragedAccuracy": 0.9436291048133153,
+  "abstention": {
+    "correct": 27,
+    "total": 30
+  },
+  "officialMetrics": "Evaluation results by task:\r\n\tsingle-session-user: 0.9857 (70)\r\n\tsingle-session-preference: 0.9667 (30)\r\n\tsingle-session-assistant: 0.9464 (56)\r\n\tmulti-session: 0.8797 (133)\r\n\ttemporal-reasoning: 0.9474 (133)\r\n\tknowledge-update: 0.9359 (78)\r\n\r\nTask-averaged Accuracy: 0.9436\r\nOverall Accuracy: 0.934\r\nAbstention Accuracy: 0.9 (30)",
+  "billing": {
+    "currency": "USD",
+    "charges": [
+      {
+        "phase": "judge/gpt-5-mini",
+        "model": "gpt-4o-2024-08-06",
+        "calls": 500,
+        "inputTokens": 133885,
+        "cachedInputTokens": 0,
+        "outputTokens": 825,
+        "estimatedUSD": 0.3429625
+      },
+      {
+        "phase": "query-embedding",
+        "model": "text-embedding-3-small",
+        "calls": 34,
+        "inputTokens": 482,
+        "cachedInputTokens": 0,
+        "outputTokens": 0,
+        "estimatedUSD": 0.000009640000000000001
+      },
+      {
+        "phase": "reader/gpt-5-mini",
+        "model": "gpt-5-mini-2025-08-07",
+        "calls": 500,
+        "inputTokens": 11297048,
+        "cachedInputTokens": 0,
+        "outputTokens": 340131,
+        "estimatedUSD": 3.504524
+      }
+    ],
+    "estimatedUSD": 3.84749614
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "runKey": "32d32022806c5978c60448e09f9ed5b7ad54e38b05be941e89688bdcdbdf707c",
+  "sourceSha256": "17d21582a0af6c8a3245d1049b154fde1aea882251f81001345271c60f43c103",
+  "startedAt": "2026-12-02T15:39:51.493Z",
+  "protocol": {
+    "k": 10,
+    "budgetTokens": 2000,
+    "qaSeed": "stage1-dev-qa-v1",
+    "holdoutSeed": "stage3-locked-longmemeval-s-v1",
+    "locomoQaPerCategory": 45,
+    "longmemPerCategory": 20,
+    "splitSeedVersion": 1,
+    "contextTokenizer": "o200k_base",
+    "workers": 6
+  }
+}

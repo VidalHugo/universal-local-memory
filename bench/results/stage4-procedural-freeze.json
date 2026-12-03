@@ -1,0 +1,8 @@
+{
+  "fixtureSha256": {
+    "dev": "986e5f919f69ee57c043a7c9e35dfd2fa6edf36571cec1c1cfebe6ef748a4103",
+    "holdout": "f89ebe05bf41234aca909d289d8b6c0d48ec4f8b8b59618456d4f1a50b0f40c2"
+  },
+  "scoringSha256": "c6b37eb9cea1da5708187a13f9ba8710c0dc350e828a8ead0c8e1baec0a39040",
+  "engineSha256": "4f6833ff12f1d3f9ab8f6468fd12bf310bc0851c8db322db56b325f983ed8b2d"
+}

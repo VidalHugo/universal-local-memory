@@ -1,0 +1,764 @@
+{
+  "benchmark": "BEAM-style synthetic early needle retrieval (local workload)",
+  "generatedAt": "2026-12-02T15:31:55.371Z",
+  "seed": 39017,
+  "tokenizer": "o200k_base; sum of original per-turn message text token counts",
+  "protocol": "32 unique name/object pairs placed at turns 3..158. Distractors may share either component. Exact L2 source ID at ranks 1 and 5. No gold data supplied to retrieval.",
+  "timing": "Fresh worker/SQLite per scale. First engine.recall after reopen reported separately. Three permuted rounds of 32 queries, nearest-rank percentiles. Includes planning, sparse prefilter, graph retrieval, packing. No embedding, CE, QA or LLM services.",
+  "resourceMeasurement": "OS peak RSS through query completion per worker, including tokenizer, generation, writing and cold load. Database bytes after close/WAL checkpoint.",
+  "node": "v24.19.0",
+  "platform": "win32",
+  "processor": "Intel(R) Core(TM) i7-14650HX",
+  "options": {
+    "retrievalStage": "S3-A",
+    "semantic": false,
+    "rerank": false,
+    "limit": 5,
+    "budgetBytes": 2300,
+    "expandNeighbors": 0
+  },
+  "windowTurns": 64,
+  "rows": [
+    {
+      "targetTokens": 10000,
+      "measuredTokens": 10000,
+      "turns": 2000,
+      "earliestProbe": 3,
+      "latestProbe": 158,
+      "uniqueProbes": 32,
+      "timedQueries": 96,
+      "recallAt1": 0.3125,
+      "recallAt5": 0.90625,
+      "coldFirstQueryMs": 41.429,
+      "p50Ms": 1.297,
+      "p95Ms": 2.522,
+      "writeMs": 97.382,
+      "peakRssBytes": 180318208,
+      "sqliteBytes": 1466368,
+      "l0Profiles": 1,
+      "activeL1Episodes": 5,
+      "archivedL2": 2000,
+      "corpusSha256": "2245be6d460a5866969af2628428744d85f2f2a2dfe4236c45d2f1b4aced1de7",
+      "outcomes": [
+        {
+          "id": "turn-3",
+          "question": "Which color was Alice's bag?",
+          "turn": 3,
+          "rank": 1,
+          "prefilterSources": 46
+        },
+        {
+          "id": "turn-58",
+          "question": "Which color was Will's wallet?",
+          "turn": 58,
+          "rank": 3,
+          "prefilterSources": 37
+        },
+        {
+          "id": "turn-113",
+          "question": "Which color was Tina's toy?",
+          "turn": 113,
+          "rank": 3,
+          "prefilterSources": 40
+        },
+        {
+          "id": "turn-8",
+          "question": "Which color was Bob's card?",
+          "turn": 8,
+          "rank": 4,
+          "prefilterSources": 47
+        },
+        {
+          "id": "turn-63",
+          "question": "Which color was Beth's button?",
+          "turn": 63,
+          "rank": 1,
+          "prefilterSources": 41
+        },
+        {
+          "id": "turn-118",
+          "question": "Which color was Anne's bottle?",
+          "turn": 118,
+          "rank": 1,
+          "prefilterSources": 51
+        },
+        {
+          "id": "turn-13",
+          "question": "Which color was Colin's dress?",
+          "turn": 13,
+          "rank": 3,
+          "prefilterSources": 42
+        },
+        {
+          "id": "turn-68",
+          "question": "Which color was Chris's curtain?",
+          "turn": 68,
+          "rank": 3,
+          "prefilterSources": 43
+        },
+        {
+          "id": "turn-123",
+          "question": "Which color was Carol's coin?",
+          "turn": 123,
+          "rank": 0,
+          "prefilterSources": 38
+        },
+        {
+          "id": "turn-18",
+          "question": "Which color was Eden's laptop?",
+          "turn": 18,
+          "rank": 4,
+          "prefilterSources": 30
+        },
+        {
+          "id": "turn-73",
+          "question": "Which color was Diana's kettle?",
+          "turn": 73,
+          "rank": 2,
+          "prefilterSources": 41
+        },
+        {
+          "id": "turn-128",
+          "question": "Which color was Dawn's guitar?",
+          "turn": 128,
+          "rank": 1,
+          "prefilterSources": 42
+        },
+        {
+          "id": "turn-23",
+          "question": "Which color was Frank's rake?",
+          "turn": 23,
+          "rank": 3,
+          "prefilterSources": 53
+        },
+        {
+          "id": "turn-78",
+          "question": "Which color was Finn's pillow?",
+          "turn": 78,
+          "rank": 0,
+          "prefilterSources": 46
+        },
+        {
+          "id": "turn-133",
+          "question": "Which color was Eric's paddle?",
+          "turn": 133,
+          "rank": 2,
+          "prefilterSources": 44
+        },
+        {
+          "id": "turn-28",
+          "question": "Which color was Jack's tile?",
+          "turn": 28,
+          "rank": 4,
+          "prefilterSources": 45
+        },
+        {
+          "id": "turn-83",
+          "question": "Which color was Hugo's stone?",
+          "turn": 83,
+          "rank": 3,
+          "prefilterSources": 35
+        },
+        {
+          "id": "turn-138",
+          "question": "Which color was Gwen's shovel?",
+          "turn": 138,
+          "rank": 2,
+          "prefilterSources": 42
+        },
+        {
+          "id": "turn-33",
+          "question": "Which color was Joel's book?",
+          "turn": 33,
+          "rank": 4,
+          "prefilterSources": 40
+        },
+        {
+          "id": "turn-88",
+          "question": "Which color was Joan's basket?",
+          "turn": 88,
+          "rank": 1,
+          "prefilterSources": 60
+        },
+        {
+          "id": "turn-143",
+          "question": "Which color was Jean's wheel?",
+          "turn": 143,
+          "rank": 1,
+          "prefilterSources": 39
+        },
+        {
+          "id": "turn-38",
+          "question": "Which color was Leo's clock?",
+          "turn": 38,
+          "rank": 3,
+          "prefilterSources": 41
+        },
+        {
+          "id": "turn-93",
+          "question": "Which color was Kelly's cart?",
+          "turn": 93,
+          "rank": 4,
+          "prefilterSources": 47
+        },
+        {
+          "id": "turn-148",
+          "question": "Which color was June's camera?",
+          "turn": 148,
+          "rank": 3,
+          "prefilterSources": 53
+        },
+        {
+          "id": "turn-43",
+          "question": "Which color was Max's frame?",
+          "turn": 43,
+          "rank": 2,
+          "prefilterSources": 43
+        },
+        {
+          "id": "turn-98",
+          "question": "Which color was Mark's fan?",
+          "turn": 98,
+          "rank": 0,
+          "prefilterSources": 36
+        },
+        {
+          "id": "turn-153",
+          "question": "Which color was Lisa's desk?",
+          "turn": 153,
+          "rank": 1,
+          "prefilterSources": 34
+        },
+        {
+          "id": "turn-48",
+          "question": "Which color was Owen's net?",
+          "turn": 48,
+          "rank": 1,
+          "prefilterSources": 46
+        },
+        {
+          "id": "turn-103",
+          "question": "Which color was Nora's lock?",
+          "turn": 103,
+          "rank": 3,
+          "prefilterSources": 48
+        },
+        {
+          "id": "turn-158",
+          "question": "Which color was Mike's knife?",
+          "turn": 158,
+          "rank": 1,
+          "prefilterSources": 34
+        },
+        {
+          "id": "turn-53",
+          "question": "Which color was Ruth's shirt?",
+          "turn": 53,
+          "rank": 1,
+          "prefilterSources": 41
+        },
+        {
+          "id": "turn-108",
+          "question": "Which color was Rose's rope?",
+          "turn": 108,
+          "rank": 2,
+          "prefilterSources": 38
+        }
+      ]
+    },
+    {
+      "targetTokens": 50000,
+      "measuredTokens": 50000,
+      "turns": 5000,
+      "earliestProbe": 3,
+      "latestProbe": 158,
+      "uniqueProbes": 32,
+      "timedQueries": 96,
+      "recallAt1": 0.6875,
+      "recallAt5": 1,
+      "coldFirstQueryMs": 123.261,
+      "p50Ms": 2.966,
+      "p95Ms": 5.297,
+      "writeMs": 322.512,
+      "peakRssBytes": 297230336,
+      "sqliteBytes": 6557696,
+      "l0Profiles": 1,
+      "activeL1Episodes": 4,
+      "archivedL2": 5000,
+      "corpusSha256": "fa16b31d6407190da789db51e19a9b5a9c21e756af68a5b9ac20d4a8f6b6dc33",
+      "outcomes": [
+        {
+          "id": "turn-3",
+          "question": "Which color was Alice's bag?",
+          "turn": 3,
+          "rank": 1,
+          "prefilterSources": 105
+        },
+        {
+          "id": "turn-58",
+          "question": "Which color was Will's wallet?",
+          "turn": 58,
+          "rank": 1,
+          "prefilterSources": 91
+        },
+        {
+          "id": "turn-113",
+          "question": "Which color was Tina's toy?",
+          "turn": 113,
+          "rank": 3,
+          "prefilterSources": 113
+        },
+        {
+          "id": "turn-8",
+          "question": "Which color was Bob's card?",
+          "turn": 8,
+          "rank": 1,
+          "prefilterSources": 115
+        },
+        {
+          "id": "turn-63",
+          "question": "Which color was Beth's button?",
+          "turn": 63,
+          "rank": 3,
+          "prefilterSources": 104
+        },
+        {
+          "id": "turn-118",
+          "question": "Which color was Anne's bottle?",
+          "turn": 118,
+          "rank": 1,
+          "prefilterSources": 117
+        },
+        {
+          "id": "turn-13",
+          "question": "Which color was Colin's dress?",
+          "turn": 13,
+          "rank": 3,
+          "prefilterSources": 119
+        },
+        {
+          "id": "turn-68",
+          "question": "Which color was Chris's curtain?",
+          "turn": 68,
+          "rank": 1,
+          "prefilterSources": 100
+        },
+        {
+          "id": "turn-123",
+          "question": "Which color was Carol's coin?",
+          "turn": 123,
+          "rank": 1,
+          "prefilterSources": 103
+        },
+        {
+          "id": "turn-18",
+          "question": "Which color was Eden's laptop?",
+          "turn": 18,
+          "rank": 1,
+          "prefilterSources": 107
+        },
+        {
+          "id": "turn-73",
+          "question": "Which color was Diana's kettle?",
+          "turn": 73,
+          "rank": 2,
+          "prefilterSources": 111
+        },
+        {
+          "id": "turn-128",
+          "question": "Which color was Dawn's guitar?",
+          "turn": 128,
+          "rank": 1,
+          "prefilterSources": 111
+        },
+        {
+          "id": "turn-23",
+          "question": "Which color was Frank's rake?",
+          "turn": 23,
+          "rank": 1,
+          "prefilterSources": 127
+        },
+        {
+          "id": "turn-78",
+          "question": "Which color was Finn's pillow?",
+          "turn": 78,
+          "rank": 3,
+          "prefilterSources": 113
+        },
+        {
+          "id": "turn-133",
+          "question": "Which color was Eric's paddle?",
+          "turn": 133,
+          "rank": 3,
+          "prefilterSources": 106
+        },
+        {
+          "id": "turn-28",
+          "question": "Which color was Jack's tile?",
+          "turn": 28,
+          "rank": 1,
+          "prefilterSources": 113
+        },
+        {
+          "id": "turn-83",
+          "question": "Which color was Hugo's stone?",
+          "turn": 83,
+          "rank": 1,
+          "prefilterSources": 100
+        },
+        {
+          "id": "turn-138",
+          "question": "Which color was Gwen's shovel?",
+          "turn": 138,
+          "rank": 3,
+          "prefilterSources": 103
+        },
+        {
+          "id": "turn-33",
+          "question": "Which color was Joel's book?",
+          "turn": 33,
+          "rank": 3,
+          "prefilterSources": 107
+        },
+        {
+          "id": "turn-88",
+          "question": "Which color was Joan's basket?",
+          "turn": 88,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-143",
+          "question": "Which color was Jean's wheel?",
+          "turn": 143,
+          "rank": 1,
+          "prefilterSources": 95
+        },
+        {
+          "id": "turn-38",
+          "question": "Which color was Leo's clock?",
+          "turn": 38,
+          "rank": 1,
+          "prefilterSources": 92
+        },
+        {
+          "id": "turn-93",
+          "question": "Which color was Kelly's cart?",
+          "turn": 93,
+          "rank": 1,
+          "prefilterSources": 107
+        },
+        {
+          "id": "turn-148",
+          "question": "Which color was June's camera?",
+          "turn": 148,
+          "rank": 4,
+          "prefilterSources": 124
+        },
+        {
+          "id": "turn-43",
+          "question": "Which color was Max's frame?",
+          "turn": 43,
+          "rank": 1,
+          "prefilterSources": 99
+        },
+        {
+          "id": "turn-98",
+          "question": "Which color was Mark's fan?",
+          "turn": 98,
+          "rank": 1,
+          "prefilterSources": 116
+        },
+        {
+          "id": "turn-153",
+          "question": "Which color was Lisa's desk?",
+          "turn": 153,
+          "rank": 1,
+          "prefilterSources": 104
+        },
+        {
+          "id": "turn-48",
+          "question": "Which color was Owen's net?",
+          "turn": 48,
+          "rank": 1,
+          "prefilterSources": 115
+        },
+        {
+          "id": "turn-103",
+          "question": "Which color was Nora's lock?",
+          "turn": 103,
+          "rank": 2,
+          "prefilterSources": 108
+        },
+        {
+          "id": "turn-158",
+          "question": "Which color was Mike's knife?",
+          "turn": 158,
+          "rank": 1,
+          "prefilterSources": 95
+        },
+        {
+          "id": "turn-53",
+          "question": "Which color was Ruth's shirt?",
+          "turn": 53,
+          "rank": 1,
+          "prefilterSources": 113
+        },
+        {
+          "id": "turn-108",
+          "question": "Which color was Rose's rope?",
+          "turn": 108,
+          "rank": 1,
+          "prefilterSources": 85
+        }
+      ]
+    },
+    {
+      "targetTokens": 101000,
+      "measuredTokens": 101000,
+      "turns": 10000,
+      "earliestProbe": 3,
+      "latestProbe": 158,
+      "uniqueProbes": 32,
+      "timedQueries": 96,
+      "recallAt1": 0.40625,
+      "recallAt5": 0.96875,
+      "coldFirstQueryMs": 249.751,
+      "p50Ms": 3.148,
+      "p95Ms": 5.703,
+      "writeMs": 835.839,
+      "peakRssBytes": 334856192,
+      "sqliteBytes": 13336576,
+      "l0Profiles": 1,
+      "activeL1Episodes": 4,
+      "archivedL2": 10000,
+      "corpusSha256": "c9770c985894ac7383f1a275474d0d330c5f61f4a30485049085574762ba0593",
+      "outcomes": [
+        {
+          "id": "turn-3",
+          "question": "Which color was Alice's bag?",
+          "turn": 3,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-58",
+          "question": "Which color was Will's wallet?",
+          "turn": 58,
+          "rank": 2,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-113",
+          "question": "Which color was Tina's toy?",
+          "turn": 113,
+          "rank": 2,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-8",
+          "question": "Which color was Bob's card?",
+          "turn": 8,
+          "rank": 2,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-63",
+          "question": "Which color was Beth's button?",
+          "turn": 63,
+          "rank": 2,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-118",
+          "question": "Which color was Anne's bottle?",
+          "turn": 118,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-13",
+          "question": "Which color was Colin's dress?",
+          "turn": 13,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-68",
+          "question": "Which color was Chris's curtain?",
+          "turn": 68,
+          "rank": 2,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-123",
+          "question": "Which color was Carol's coin?",
+          "turn": 123,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-18",
+          "question": "Which color was Eden's laptop?",
+          "turn": 18,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-73",
+          "question": "Which color was Diana's kettle?",
+          "turn": 73,
+          "rank": 3,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-128",
+          "question": "Which color was Dawn's guitar?",
+          "turn": 128,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-23",
+          "question": "Which color was Frank's rake?",
+          "turn": 23,
+          "rank": 4,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-78",
+          "question": "Which color was Finn's pillow?",
+          "turn": 78,
+          "rank": 3,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-133",
+          "question": "Which color was Eric's paddle?",
+          "turn": 133,
+          "rank": 2,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-28",
+          "question": "Which color was Jack's tile?",
+          "turn": 28,
+          "rank": 2,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-83",
+          "question": "Which color was Hugo's stone?",
+          "turn": 83,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-138",
+          "question": "Which color was Gwen's shovel?",
+          "turn": 138,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-33",
+          "question": "Which color was Joel's book?",
+          "turn": 33,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-88",
+          "question": "Which color was Joan's basket?",
+          "turn": 88,
+          "rank": 0,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-143",
+          "question": "Which color was Jean's wheel?",
+          "turn": 143,
+          "rank": 2,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-38",
+          "question": "Which color was Leo's clock?",
+          "turn": 38,
+          "rank": 3,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-93",
+          "question": "Which color was Kelly's cart?",
+          "turn": 93,
+          "rank": 3,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-148",
+          "question": "Which color was June's camera?",
+          "turn": 148,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-43",
+          "question": "Which color was Max's frame?",
+          "turn": 43,
+          "rank": 3,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-98",
+          "question": "Which color was Mark's fan?",
+          "turn": 98,
+          "rank": 3,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-153",
+          "question": "Which color was Lisa's desk?",
+          "turn": 153,
+          "rank": 4,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-48",
+          "question": "Which color was Owen's net?",
+          "turn": 48,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-103",
+          "question": "Which color was Nora's lock?",
+          "turn": 103,
+          "rank": 3,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-158",
+          "question": "Which color was Mike's knife?",
+          "turn": 158,
+          "rank": 1,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-53",
+          "question": "Which color was Ruth's shirt?",
+          "turn": 53,
+          "rank": 3,
+          "prefilterSources": 128
+        },
+        {
+          "id": "turn-108",
+          "question": "Which color was Rose's rope?",
+          "turn": 108,
+          "rank": 1,
+          "prefilterSources": 128
+        }
+      ]
+    }
+  ]
+}

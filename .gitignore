@@ -1,0 +1,12 @@
+node_modules/
+/.cache/
+/archive/
+/release/
+.env
+.env.*
+*.tgz
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store
+Thumbs.db

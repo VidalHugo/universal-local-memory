@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+title: "Universal Local-First Memory Engine (ULM)"
+message: "If you use Universal Local-First Memory Engine or its benchmarks in your research or engineering work, please cite it as below."
+type: software
+version: 0.4.0
+date-released: 2026-12-03
+license: MIT
+repository-code: "https://github.com/VidalHugo/universal-local-memory"
+url: "https://github.com/VidalHugo/universal-local-memory"
+authors:
+  - name: "Universal Local-First Memory Engine Contributors"
+keywords:
+  - ai-memory
+  - agent-memory
+  - long-term-memory
+  - local-first
+  - bitemporal-knowledge-graph
+  - procedural-memory
+  - model-context-protocol
+  - longmemeval
+  - locomo
+abstract: >-
+  Universal Local-First Memory Engine (ULM) is a zero-runtime-dependency,
+  local-first memory engine for AI agents and applications built on Node.js
+  SQLite WAL and browser IndexedDB. It combines strict L0/L1/L2 provenance,
+  git-style sequence branching, per-event ACL visibility, bi-temporal entity
+  graphs, role-aware session-diversified retrieval with optional GPU
+  cross-encoder reranking, dual-layer chronological L1 observation and L2
+  verbatim zoom-in fusion (Hyper-Memory), and procedural memory with
+  dependency-tracked stale propagation and minimal-budget local repair.

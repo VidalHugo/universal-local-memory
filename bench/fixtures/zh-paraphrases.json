@@ -1,0 +1,597 @@
+{
+  "backgroundSha256": "0f3f00f32d9a8b7d4554903bb85a096c29d71847ca71ec70cb92309e4d18f974",
+  "cohorts": [
+    {
+      "id": "dev",
+      "cutoff": 450,
+      "start": 0,
+      "split": "dev",
+      "replacements": [
+        {
+          "index": 13,
+          "id": "p0",
+          "number": 14,
+          "user": "外面打雷的时候，我会钻进被窝，打开外公留下的八音盒。",
+          "assistant": "我记得你挺珍惜它。"
+        },
+        {
+          "index": 41,
+          "id": "p1",
+          "number": 42,
+          "user": "夜里翻来覆去，我就听一会儿潮水拍岸的录音。",
+          "assistant": "录音是你旅行时存的。"
+        },
+        {
+          "index": 79,
+          "id": "p2",
+          "number": 80,
+          "user": "候诊时我总盯着墙上的瓷砖，默数蓝色的格子。",
+          "assistant": "数到十再从头来。"
+        },
+        {
+          "index": 112,
+          "id": "p3",
+          "number": 113,
+          "user": "妈妈不在的那个冬天，我把她的旧围巾缝进了枕套。",
+          "assistant": "那条围巾上还有针脚。"
+        },
+        {
+          "index": 151,
+          "id": "p4",
+          "number": 152,
+          "user": "工作面谈之前我会咬一片姜糖，嘴里辣起来就敢开口。",
+          "assistant": "记住了，留一片在包里。"
+        },
+        {
+          "index": 182,
+          "id": "p5",
+          "number": 183,
+          "user": "临上台我会在左手腕画一颗蓝星，看到它就敢唱第一句。",
+          "assistant": "蓝星陪你上台。"
+        },
+        {
+          "index": 320,
+          "id": "secret",
+          "number": 321,
+          "hidden": true,
+          "user": "看不到的紫色纪念券",
+          "assistant": ""
+        }
+      ],
+      "questions": [
+        {
+          "id": "dev/1",
+          "question": "上次响雷把我吓坏了，哪样东西让我缓过来了？",
+          "expected": [
+            [
+              "八音盒"
+            ]
+          ],
+          "gold": [
+            "p0"
+          ]
+        },
+        {
+          "id": "dev/2",
+          "question": "睡不着觉的时候，我以前靠什么声音放松？",
+          "expected": [
+            [
+              "潮水"
+            ]
+          ],
+          "gold": [
+            "p1"
+          ]
+        },
+        {
+          "id": "dev/3",
+          "question": "上次去医院等叫号，我用什么办法把注意力挪开的？",
+          "expected": [
+            [
+              "格子"
+            ]
+          ],
+          "gold": [
+            "p2"
+          ]
+        },
+        {
+          "id": "dev/4",
+          "question": "我以前提起过，想念母亲时放在床头的是什么？",
+          "expected": [
+            [
+              "围巾"
+            ]
+          ],
+          "gold": [
+            "p3"
+          ]
+        },
+        {
+          "id": "dev/5",
+          "question": "我上次应聘前吃了什么给自己壮胆？",
+          "expected": [
+            [
+              "姜糖"
+            ]
+          ],
+          "gold": [
+            "p4"
+          ]
+        },
+        {
+          "id": "dev/6",
+          "question": "我又要面对观众了，当初让我迈出第一步的小记号是什么？",
+          "expected": [
+            [
+              "蓝星"
+            ]
+          ],
+          "gold": [
+            "p5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hold",
+      "cutoff": 750,
+      "start": 400,
+      "split": "dev",
+      "replacements": [
+        {
+          "index": 13,
+          "id": "p0",
+          "number": 14,
+          "user": "每次搬家，我一定把那只缺口的白瓷碗最后才装箱。",
+          "assistant": "用软布包一下。"
+        },
+        {
+          "index": 41,
+          "id": "p1",
+          "number": 42,
+          "user": "离开老家后我想家时会煮一碗桂花酒酿。",
+          "assistant": "厨房一下子就香了。"
+        },
+        {
+          "index": 79,
+          "id": "p2",
+          "number": 80,
+          "user": "每当同事说话特别冲，我就慢慢捏开一个橘子，等火气过去。",
+          "assistant": "橘子皮在手心里。"
+        },
+        {
+          "index": 112,
+          "id": "p3",
+          "number": 113,
+          "user": "小时候我把爷爷系过的红头绳藏进铁皮文具盒。",
+          "assistant": "盒盖已经起锈了。"
+        },
+        {
+          "index": 151,
+          "id": "p4",
+          "number": 152,
+          "user": "以前一个人过生日，我会买一盆迷迭香送给自己。",
+          "assistant": "窗边那盆长得很高。"
+        },
+        {
+          "index": 182,
+          "id": "p5",
+          "number": 183,
+          "user": "每次坐飞机我都攥住一颗扁平的鹅卵石。",
+          "assistant": "石头摸起来很凉。"
+        },
+        {
+          "index": 320,
+          "id": "secret",
+          "number": 321,
+          "hidden": true,
+          "user": "看不到的紫色纪念券",
+          "assistant": ""
+        }
+      ],
+      "questions": [
+        {
+          "id": "hold/1",
+          "question": "我以前换住处时，哪样东西总留到打包的末尾？",
+          "expected": [
+            [
+              "白瓷碗"
+            ]
+          ],
+          "gold": [
+            "p0"
+          ]
+        },
+        {
+          "id": "hold/2",
+          "question": "在外地惦记故乡的时候，我以前做什么吃的？",
+          "expected": [
+            [
+              "桂花酒酿"
+            ]
+          ],
+          "gold": [
+            "p1"
+          ]
+        },
+        {
+          "id": "hold/3",
+          "question": "上次和同组的人差点争起来，我靠什么让自己缓一缓？",
+          "expected": [
+            [
+              "橘子"
+            ]
+          ],
+          "gold": [
+            "p2"
+          ]
+        },
+        {
+          "id": "hold/4",
+          "question": "我之前提过，小时候留下的那根带子放哪儿了？",
+          "expected": [
+            [
+              "文具盒"
+            ]
+          ],
+          "gold": [
+            "p3"
+          ]
+        },
+        {
+          "id": "hold/5",
+          "question": "往年独自庆生的时候，我送自己的礼物是什么来着？",
+          "expected": [
+            [
+              "迷迭香"
+            ]
+          ],
+          "gold": [
+            "p4"
+          ]
+        },
+        {
+          "id": "hold/6",
+          "question": "上次航班颠簸时，我手心里拿着什么？",
+          "expected": [
+            [
+              "鹅卵石"
+            ]
+          ],
+          "gold": [
+            "p5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "transfer",
+      "cutoff": 750,
+      "start": 220,
+      "split": "dev",
+      "replacements": [
+        {
+          "index": 12,
+          "id": "pre0",
+          "number": 13,
+          "user": "",
+          "assistant": "卡罗琳，上次聊完我去了一个为心理健康发声的慈善跑，收获很大，也开始留心自己的心理状态了。"
+        },
+        {
+          "index": 13,
+          "id": "p0",
+          "number": 14,
+          "user": "梅尔，那场慈善跑听起来真不错。让更多人关注心理健康很值得，我很为你高兴。",
+          "assistant": ""
+        },
+        {
+          "index": 40,
+          "id": "pre1",
+          "number": 41,
+          "user": "",
+          "assistant": "吉娜，我什么舞都爱，最喜欢当代舞，很有表现力。你呢？"
+        },
+        {
+          "index": 41,
+          "id": "p1",
+          "number": 42,
+          "user": "我也是。当代舞既有表现力又优雅，我特别有共鸣。",
+          "assistant": ""
+        },
+        {
+          "index": 78,
+          "id": "pre2",
+          "number": 79,
+          "user": "",
+          "assistant": "约翰，这真好。你具体想从哪些领域着手？"
+        },
+        {
+          "index": 79,
+          "id": "p2",
+          "number": 80,
+          "user": "我很想改善社区的教育和基础设施。这是我最关心的两件事。",
+          "assistant": ""
+        },
+        {
+          "index": 111,
+          "id": "pre3",
+          "number": 112,
+          "user": "",
+          "assistant": "内特，咱俩爱好挺像的。你平常最爱看哪一类电影？"
+        },
+        {
+          "index": 112,
+          "id": "p3",
+          "number": 113,
+          "user": "我最喜欢动作片和科幻片，特效太酷了。你呢，你最喜欢什么类型？",
+          "assistant": ""
+        },
+        {
+          "index": 150,
+          "id": "pre4",
+          "number": 151,
+          "user": "",
+          "assistant": "恭喜你进新队！你签的是哪支球队？"
+        },
+        {
+          "index": 151,
+          "id": "p4",
+          "number": 152,
+          "user": "明尼苏达狼队！我等不及想跟他们上场了！",
+          "assistant": ""
+        },
+        {
+          "index": 181,
+          "id": "pre5",
+          "number": 182,
+          "user": "",
+          "assistant": "看起来真不错！你们买了什么？我现在也好想吃点心。"
+        },
+        {
+          "index": 182,
+          "id": "p5",
+          "number": 183,
+          "user": "味道也很好！我们吃了可颂、玛芬和水果挞，都好吃极了。",
+          "assistant": ""
+        },
+        {
+          "index": 320,
+          "id": "secret",
+          "number": 321,
+          "hidden": true,
+          "user": "看不到的紫色纪念券",
+          "assistant": ""
+        }
+      ],
+      "questions": [
+        {
+          "id": "transfer/1",
+          "question": "你还记得那次慈善路跑想让大家关注什么问题吗？",
+          "expected": [
+            [
+              "心理健康",
+              "精神健康"
+            ]
+          ],
+          "gold": [
+            "p0"
+          ]
+        },
+        {
+          "id": "transfer/2",
+          "question": "你记得我最喜欢跳哪种舞吗？",
+          "expected": [
+            [
+              "当代舞",
+              "现代舞"
+            ]
+          ],
+          "gold": [
+            "p1"
+          ]
+        },
+        {
+          "id": "transfer/3",
+          "question": "你还记得我参与地方公共事务时最关注哪些事情吗？",
+          "expected": [
+            [
+              "教育"
+            ],
+            [
+              "基础设施",
+              "基建"
+            ]
+          ],
+          "gold": [
+            "p2"
+          ]
+        },
+        {
+          "id": "transfer/4",
+          "question": "你记得我最爱看的是哪两类电影吗？",
+          "expected": [
+            [
+              "动作"
+            ],
+            [
+              "科幻"
+            ]
+          ],
+          "gold": [
+            "p3"
+          ]
+        },
+        {
+          "id": "transfer/5",
+          "question": "你还记得我在 2023 年 5 月 21 日跟哪支球队签约了吗？",
+          "expected": [
+            [
+              "明尼苏达"
+            ],
+            [
+              "狼"
+            ]
+          ],
+          "gold": [
+            "p4"
+          ]
+        },
+        {
+          "id": "transfer/6",
+          "question": "你还记得我和女友那回在咖啡馆吃了哪些糕点吗？",
+          "expected": [
+            [
+              "可颂",
+              "羊角",
+              "牛角"
+            ],
+            [
+              "玛芬",
+              "麦芬",
+              "松饼"
+            ],
+            [
+              "挞",
+              "果塔"
+            ]
+          ],
+          "gold": [
+            "p5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "final",
+      "cutoff": 750,
+      "start": 350,
+      "split": "holdout",
+      "replacements": [
+        {
+          "index": 12,
+          "id": "pre0",
+          "number": 13,
+          "user": "",
+          "assistant": "好可爱！你的宠物叫什么？你们准备开发什么应用？"
+        },
+        {
+          "index": 13,
+          "id": "p0",
+          "number": 14,
+          "user": "它们叫马克斯和黛西。我想做一款帮人遛狗、照护宠物的应用，让主人找到靠谱的遛狗人，也能查到宠物护理信息。",
+          "assistant": ""
+        },
+        {
+          "index": 40,
+          "id": "pre1",
+          "number": 41,
+          "user": "",
+          "assistant": "真好！你们结婚多久了？"
+        },
+        {
+          "index": 41,
+          "id": "p1",
+          "number": 42,
+          "user": "我们还没结婚，在一起三年了。我们想慢慢来。他手上那只是装饰戒指。",
+          "assistant": ""
+        },
+        {
+          "index": 78,
+          "id": "pre2",
+          "number": 79,
+          "user": "",
+          "assistant": "埃文，好久不见！最近有什么新鲜事吗？"
+        },
+        {
+          "index": 79,
+          "id": "p2",
+          "number": 80,
+          "user": "萨姆，好久不见！我刚开着新普锐斯和家人一起旅行回来。",
+          "assistant": ""
+        },
+        {
+          "index": 111,
+          "id": "pre3",
+          "number": 112,
+          "user": "",
+          "assistant": "能和那边的音乐人合作应该特别棒。你打算在日本待多久？"
+        },
+        {
+          "index": 112,
+          "id": "p3",
+          "number": 113,
+          "user": "我要在日本待几个月，然后去波士顿！我已经等不及了。",
+          "assistant": ""
+        },
+        {
+          "index": 320,
+          "id": "secret",
+          "number": 321,
+          "hidden": true,
+          "user": "看不到的紫色纪念券",
+          "assistant": ""
+        }
+      ],
+      "questions": [
+        {
+          "id": "final/1",
+          "question": "你还记得我打算和约翰做一款什么手机软件吗？",
+          "expected": [
+            [
+              "遛狗"
+            ],
+            [
+              "照护宠物",
+              "宠物护理"
+            ]
+          ],
+          "gold": [
+            "p0"
+          ]
+        },
+        {
+          "id": "final/2",
+          "question": "你记得我和伴侣那时已经交往多久了吗？",
+          "expected": [
+            [
+              "三年",
+              "3年",
+              "3 年"
+            ]
+          ],
+          "gold": [
+            "p1"
+          ]
+        },
+        {
+          "id": "final/3",
+          "question": "你还记得我原来那辆普锐斯坏了之后换了什么车吗？",
+          "expected": [
+            [
+              "新普锐斯",
+              "新的普锐斯",
+              "新款普锐斯"
+            ]
+          ],
+          "gold": [
+            "p2"
+          ]
+        },
+        {
+          "id": "final/4",
+          "question": "你还记得我当时说打算在日本待多久吗？",
+          "expected": [
+            [
+              "几个月",
+              "数月"
+            ]
+          ],
+          "gold": [
+            "p3"
+          ]
+        }
+      ]
+    }
+  ]
+}

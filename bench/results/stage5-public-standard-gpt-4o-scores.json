@@ -1,0 +1,55 @@
+{
+  "track": "Stage 5 hosted Fast (standard conversational reader)",
+  "promptStyle": "conversational-general-v1",
+  "contextSetSha256": "ef61847f6a27cef76550c6c47e37cca3cc254657b30141e9a32ff8d3101a48ab",
+  "matchesStrictTrackContexts": true,
+  "reader": "gpt-4o",
+  "model": "gpt-4o-2024-08-06",
+  "requestParams": {
+    "max_tokens": 512,
+    "temperature": 0
+  },
+  "judge": "gpt-4o-2024-08-06",
+  "questions": 500,
+  "usage": {
+    "inputTokens": 1087946,
+    "outputTokens": 31680
+  },
+  "predictionsSha256": "7da20d2176940d673cdfb72f4168cf0d93c89271bc05f41287cd47f76a947688",
+  "labelsSha256": "a9590d0a7bf51dc830f779155eec93321629c4488fa579b9cd3ae2b93a61dcf7",
+  "tasks": {
+    "single-session-user": {
+      "correct": 67,
+      "total": 70
+    },
+    "multi-session": {
+      "correct": 89,
+      "total": 133
+    },
+    "single-session-preference": {
+      "correct": 19,
+      "total": 30
+    },
+    "temporal-reasoning": {
+      "correct": 104,
+      "total": 133
+    },
+    "knowledge-update": {
+      "correct": 67,
+      "total": 78
+    },
+    "single-session-assistant": {
+      "correct": 54,
+      "total": 56
+    }
+  },
+  "overall": {
+    "correct": 400,
+    "total": 500
+  },
+  "taskAveragedAccuracy": 0.8108106805475227,
+  "abstention": {
+    "correct": 25,
+    "total": 30
+  }
+}

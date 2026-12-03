@@ -1,0 +1,592 @@
+{
+  "version": 1,
+  "measuredAt": "2026-12-02T11:22:53.748Z",
+  "node": "v24.19.0",
+  "platform": "win32",
+  "gpu": [
+    {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+      "driver": "580.97",
+      "memoryMiB": 8151,
+      "usedMiB": 0,
+      "computeCapability": "12.0"
+    }
+  ],
+  "ollama": [
+    {
+      "endpoint": "http://127.0.0.1:11434",
+      "version": {
+        "error": "ECONNREFUSED"
+      },
+      "tags": {
+        "error": "ECONNREFUSED"
+      },
+      "loaded": {
+        "error": "ECONNREFUSED"
+      },
+      "rerank": {}
+    },
+    {
+      "endpoint": "http://127.0.0.1:11960",
+      "version": {
+        "status": 200,
+        "data": {
+          "version": "0.40.5"
+        }
+      },
+      "tags": {
+        "status": 200,
+        "data": {
+          "models": [
+            {
+              "name": "gemma3:4b",
+              "model": "gemma3:4b",
+              "modified_at": "2026-11-29T08:41:35.4511707-08:00",
+              "size": 3350272403,
+              "digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "details": {
+                "parent_model": "dhiltgen/gemma3:4b-it-q4_K_M-llamacpp",
+                "format": "gguf",
+                "family": "gemma3",
+                "families": [
+                  "gemma3",
+                  "clip"
+                ],
+                "parameter_size": "3.9B",
+                "quantization_level": "Q4_K_M",
+                "context_length": 131072,
+                "embedding_length": 2560,
+                "runner": "llamacpp"
+              },
+              "capabilities": [
+                "completion",
+                "vision"
+              ]
+            },
+            {
+              "name": "qwen3-embedding:0.6b",
+              "model": "qwen3-embedding:0.6b",
+              "modified_at": "2026-11-28T09:25:02.2354418-08:00",
+              "size": 639150858,
+              "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+              "details": {
+                "parent_model": "/Users/ollama/.ollama/models/blobs/sha256-06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+                "format": "gguf",
+                "family": "qwen3",
+                "families": [
+                  "qwen3"
+                ],
+                "parameter_size": "595.78M",
+                "quantization_level": "Q8_0",
+                "context_length": 32768,
+                "embedding_length": 1024,
+                "runner": "ggml"
+              },
+              "capabilities": [
+                "tools",
+                "thinking",
+                "embedding"
+              ]
+            },
+            {
+              "name": "qwen2.5:7b",
+              "model": "qwen2.5:7b",
+              "modified_at": "2026-11-28T09:23:10.4582846-08:00",
+              "size": 4683087332,
+              "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+              "details": {
+                "parent_model": "",
+                "format": "gguf",
+                "family": "qwen2",
+                "families": [
+                  "qwen2"
+                ],
+                "parameter_size": "7.6B",
+                "quantization_level": "Q4_K_M",
+                "context_length": 32768,
+                "embedding_length": 3584,
+                "runner": "ggml"
+              },
+              "capabilities": [
+                "completion",
+                "tools"
+              ]
+            }
+          ]
+        }
+      },
+      "loaded": {
+        "status": 200,
+        "data": {
+          "models": []
+        }
+      },
+      "rerank": {
+        "/api/rerank": {
+          "status": 404
+        },
+        "/v1/rerank": {
+          "status": 404
+        }
+      }
+    }
+  ],
+  "caches": [
+    {
+      "path": "C:\\Users\\asus\\Documents\\ChatGPT\\记忆模型 2\\.cache\\ollama",
+      "manifests": [
+        {
+          "path": "manifests\\registry.ollama.ai\\library\\qwen3-embedding\\0.6b",
+          "sha256": "d84267e5df12e19a8be357ab23b88966d61137226724f399707dee270cebccd3",
+          "weights": [
+            {
+              "digest": "sha256:06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+              "size": 639150592
+            }
+          ]
+        },
+        {
+          "path": "manifests\\registry.ollama.ai\\library\\qwen2.5\\7b",
+          "sha256": "156bcbf71df68f7a6581fb4ab306ed921b8114d82b6eaeab5c0442785ea9b4c3",
+          "weights": [
+            {
+              "digest": "sha256:2bada8a7450677000f678be90653b85d364de7db25eb5ea54136ada5f3933730",
+              "size": 4683073952
+            }
+          ]
+        },
+        {
+          "path": "manifests\\registry.ollama.ai\\library\\gemma3\\4b",
+          "sha256": "01e634c54b8d2dbc02b3804fa6165aa4952e19a4b9558fd51a2a496e51a252c1",
+          "weights": [
+            {
+              "digest": "sha256:f06e91e18fc74295d0c781bf91622508c75655e2c18ed869d52447ffe1e667e1",
+              "size": 2499012288
+            }
+          ]
+        },
+        {
+          "path": "manifests-v2\\ollama.com\\library\\qwen3-embedding\\0.6b",
+          "sha256": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+          "weights": [
+            {
+              "digest": "sha256:06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+              "size": 639150592
+            }
+          ]
+        },
+        {
+          "path": "manifests-v2\\ollama.com\\library\\qwen2.5\\7b",
+          "sha256": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+          "weights": [
+            {
+              "digest": "sha256:2bada8a7450677000f678be90653b85d364de7db25eb5ea54136ada5f3933730",
+              "size": 4683073952
+            }
+          ]
+        },
+        {
+          "path": "manifests-v2\\ollama.com\\library\\gemma3\\4b",
+          "sha256": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+          "weights": [
+            {
+              "digest": "sha256:f06e91e18fc74295d0c781bf91622508c75655e2c18ed869d52447ffe1e667e1",
+              "size": 2499012288
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "C:\\Users\\asus\\.ollama\\models",
+      "manifests": []
+    }
+  ],
+  "python": [
+    {
+      "python": "C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "version": "3.12.10",
+      "installed": {
+        "torch": false,
+        "onnx": false,
+        "onnxruntime": false,
+        "transformers": true
+      }
+    },
+    {
+      "python": "C:\\Users\\asus\\Desktop\\Dubbo\\learning\\CS336\\assignment1-basics\\.venv\\Scripts\\python.exe",
+      "version": "3.12.16",
+      "installed": {
+        "torch": true,
+        "onnx": false,
+        "onnxruntime": false,
+        "transformers": true
+      },
+      "torch": {
+        "version": "2.11.0+cu130",
+        "cudaBuild": "13.0",
+        "cudaAvailable": true,
+        "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+        "capability": [
+          12,
+          0
+        ],
+        "cudaMatmulSum": 3680
+      }
+    }
+  ],
+  "reranker": {
+    "model": {
+      "base": "BAAI/bge-reranker-v2-m3",
+      "artifact": "matiboux/bge-reranker-v2-m3-onnx-int8",
+      "revision": "14ed0f990d8ecc4e6088942feb39ce11c1a5c7c2",
+      "weightsSha256": "106ccda28483fc5be51d48c3e7495a965fb05df5f2954a9e2872e8f04a469f33",
+      "tokenizerSha256": "69564b696052886ed0ac63fa393e928384e0f8caada38c1f4864a9bfbf379c15",
+      "tokenizerConfigSha256": "7e4c1cc848840aeccdd763458c18dd525eb0f795c992e00ebe9c28554e7db2d4"
+    },
+    "checks": [
+      {
+        "query": "Where was the telescope returned?",
+        "documents": [
+          "The borrowed telescope was returned to the observatory desk after sunset.",
+          "A telescope collects light using a series of mirrors.",
+          "At the observatory desk they sold tickets for the evening lecture.",
+          "We returned the rented canoe to the riverside shed that afternoon."
+        ],
+        "relevantIndex": 0
+      },
+      {
+        "query": "备用钥匙放在哪里？",
+        "documents": [
+          "备用钥匙留在门口最下面那个蓝色抽屉里。",
+          "蓝色抽屉旁边的架子用来放雨伞和快递。",
+          "她出门以后才发现手上的钥匙开不了单位的门。",
+          "我们把备用电池收进了工具箱，免得再找一遍。"
+        ],
+        "relevantIndex": 0
+      }
+    ],
+    "providers": {
+      "cpu": {
+        "before": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+            "driver": "580.97",
+            "memoryMiB": 8151,
+            "usedMiB": 0,
+            "computeCapability": "12.0"
+          }
+        ],
+        "withFallbackPermitted": {
+          "loadMs": 1055.742400000001,
+          "batch": 8,
+          "tokensPerPairAfterPadding": 29,
+          "ms": {
+            "p50": 131.96119999999974,
+            "p95": 134.76569999999992
+          },
+          "runsMs": [
+            134.76569999999992,
+            130.5527000000002,
+            134.08810000000085,
+            131.96119999999974,
+            132.10150000000067,
+            131.83020000000033,
+            127.58849999999984
+          ],
+          "scores": [
+            2.7464094161987305,
+            -7.6974945068359375,
+            -11.01303768157959,
+            -9.600396156311035,
+            5.780060768127441,
+            -6.089949131011963,
+            -8.071422576904297,
+            -1.935025691986084
+          ],
+          "passesRelevanceCheck": true,
+          "during": [
+            {
+              "index": 0,
+              "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+              "driver": "580.97",
+              "memoryMiB": 8151,
+              "usedMiB": 0,
+              "computeCapability": "12.0"
+            }
+          ]
+        },
+        "after": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+            "driver": "580.97",
+            "memoryMiB": 8151,
+            "usedMiB": 0,
+            "computeCapability": "12.0"
+          }
+        ]
+      },
+      "dml": {
+        "before": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+            "driver": "580.97",
+            "memoryMiB": 8151,
+            "usedMiB": 0,
+            "computeCapability": "12.0"
+          }
+        ],
+        "exclusiveError": "This session contains graph nodes that are assigned to the default CPU EP, but fallback to CPU EP has been explicitly disabled by the user.",
+        "withFallbackPermitted": {
+          "loadMs": 1042.1477000000014,
+          "batch": 8,
+          "tokensPerPairAfterPadding": 29,
+          "ms": {
+            "p50": 8824.604400000004,
+            "p95": 8893.713900000002
+          },
+          "runsMs": [
+            8832.9176,
+            8893.713900000002,
+            8828.701699999998,
+            8824.604400000004,
+            8670.5173,
+            8802.212599999999,
+            8649.327600000004
+          ],
+          "scores": [
+            2.9764628410339355,
+            -7.1910505294799805,
+            -11.014546394348145,
+            -10.090993881225586,
+            6.010383605957031,
+            -6.188370704650879,
+            -8.608243942260742,
+            -2.2349047660827637
+          ],
+          "passesRelevanceCheck": true,
+          "during": [
+            {
+              "index": 0,
+              "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+              "driver": "580.97",
+              "memoryMiB": 8151,
+              "usedMiB": 0,
+              "computeCapability": "12.0"
+            }
+          ]
+        },
+        "after": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+            "driver": "580.97",
+            "memoryMiB": 8151,
+            "usedMiB": 0,
+            "computeCapability": "12.0"
+          }
+        ]
+      },
+      "webgpu": {
+        "before": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+            "driver": "580.97",
+            "memoryMiB": 8151,
+            "usedMiB": 0,
+            "computeCapability": "12.0"
+          }
+        ],
+        "exclusiveError": "This session contains graph nodes that are assigned to the default CPU EP, but fallback to CPU EP has been explicitly disabled by the user.",
+        "withFallbackPermitted": {
+          "loadMs": 1205.816399999996,
+          "batch": 8,
+          "tokensPerPairAfterPadding": 29,
+          "ms": {
+            "p50": 182.59990000000107,
+            "p95": 188.45170000000508
+          },
+          "runsMs": [
+            188.45170000000508,
+            182.59990000000107,
+            183.0054000000091,
+            180.5561999999918,
+            183.63259999999718,
+            179.35959999999614,
+            181.12950000001
+          ],
+          "scores": [
+            2.944256067276001,
+            -7.655092716217041,
+            -11.012096405029297,
+            -10.002695083618164,
+            5.953073501586914,
+            -6.147893905639648,
+            -8.467823028564453,
+            -2.3752336502075195
+          ],
+          "passesRelevanceCheck": true,
+          "during": [
+            {
+              "index": 0,
+              "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+              "driver": "580.97",
+              "memoryMiB": 8151,
+              "usedMiB": 320,
+              "computeCapability": "12.0"
+            }
+          ]
+        },
+        "after": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+            "driver": "580.97",
+            "memoryMiB": 8151,
+            "usedMiB": 13,
+            "computeCapability": "12.0"
+          }
+        ]
+      }
+    },
+    "runtime": {
+      "versions": {
+        "common": "1.31.1",
+        "node": "1.31.1"
+      },
+      "backends": [
+        {
+          "name": "cpu",
+          "bundled": true
+        },
+        {
+          "name": "dml",
+          "bundled": true
+        },
+        {
+          "name": "webgpu",
+          "bundled": true
+        }
+      ]
+    }
+  },
+  "qwenReranker": {
+    "model": "Qwen/Qwen3-Reranker-0.6B",
+    "digest": "27cd75a405b9c1b46b59abfd88aaa209e6fed2a1972cde9b70e7659537c5e65b",
+    "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+    "sourceSha256": "ef7e21a336094be084ec476a792d3ff5da3f949cce03d274c17adcd9c6206bc2",
+    "backend": "PyTorch CUDA SDPA",
+    "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "torch": "2.11.0+cu130",
+    "transformers": "4.57.3",
+    "dtype": "torch.float16",
+    "loadMs": 1198.1958000033046,
+    "batch": 8,
+    "tokensPerPairAfterPadding": 78,
+    "ms": {
+      "p50": 39.755899997544475,
+      "p95": 39.97199999867007
+    },
+    "runsMs": [
+      39.76749999856111,
+      39.97199999867007,
+      39.59250000480097,
+      39.755899997544475,
+      39.62860000319779,
+      39.69930000312161,
+      39.937000001373235
+    ],
+    "peakAllocatedMiB": 1163.205078125,
+    "passesRelevanceCheck": true,
+    "scores": [
+      0.9994296431541443,
+      0.0002098830882459879,
+      0.00018595057190395892,
+      0.04023794084787369,
+      0.999762237071991,
+      0.01065251138061285,
+      0.014503580518066883,
+      0.3942009508609772
+    ]
+  },
+  "stage0OllamaSnapshots": [
+    {
+      "endpoint": "http://127.0.0.1:11971/api/ps",
+      "samples": [
+        {
+          "at": "2026-12-02T11:01:01.544Z",
+          "fullyInVram": true,
+          "name": "qwen3-embedding:0.6b",
+          "model": "qwen3-embedding:0.6b",
+          "size": 1008740597,
+          "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen3",
+            "families": [
+              "qwen3"
+            ],
+            "parameter_size": "595.78M",
+            "quantization_level": "Q8_0"
+          },
+          "expires_at": "2026-12-02T03:06:00.958596-08:00",
+          "size_vram": 1008740597,
+          "context_length": 4096,
+          "runner": "llamacpp"
+        },
+        {
+          "at": "2026-12-02T11:03:21.712Z",
+          "fullyInVram": true,
+          "name": "qwen2.5:7b",
+          "model": "qwen2.5:7b",
+          "size": 5019722054,
+          "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen2",
+            "families": [
+              "qwen2"
+            ],
+            "parameter_size": "7.6B",
+            "quantization_level": "Q4_K_M"
+          },
+          "expires_at": "2026-12-02T03:08:21.7116515-08:00",
+          "size_vram": 5019722054,
+          "context_length": 4096,
+          "runner": "llamacpp"
+        },
+        {
+          "at": "2026-12-02T11:19:53.261Z",
+          "fullyInVram": true,
+          "name": "gemma3:4b",
+          "model": "gemma3:4b",
+          "size": 3096686099,
+          "digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "gemma3",
+            "families": [
+              "gemma3",
+              "clip"
+            ],
+            "parameter_size": "3.9B",
+            "quantization_level": "Q4_K_M"
+          },
+          "expires_at": "2026-12-02T03:24:48.282317-08:00",
+          "size_vram": 3096686099,
+          "context_length": 4096,
+          "runner": "llamacpp"
+        }
+      ],
+      "portClosed": true
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "track": "Stage 5 hosted Fast",
+  "source": {
+    "bench/data.mjs": "17922a443493b230e535905d6bd754f32c1df36dcc0ade4bfca7d7fa5268745d",
+    "bench/embeddings.mjs": "7dfb0594d1f66eb3f670411f2a08433628ec4728b0ee79db187234dd45fd02f3",
+    "bench/fixtures/zh-cross-event.mjs": "577dfd9f7fdfafd0fbea25bd5197a78f99994e8f672d300966aaf2b128c2944e",
+    "bench/models.mjs": "a7dec98c4670f139f61011879f827272103572c5f43d80d095ed2adf09d45928",
+    "bench/scoring.mjs": "df30490cfeab5eeeb053fec6b65f9a7b01a2272f857e38b6f4df75b6b4fa4bed",
+    "bench/stage1-warm.mjs": "9ebf55f415950c166032ec7fc36751655558663697a675721fb3dcf0c3957a9d",
+    "bench/stage3-protocol.mjs": "b8503d625eebded10ccd936a031ff3c56647142089d3357db8dbc7abfcfc4759",
+    "bench/stage3-qa.mjs": "8922e55732efd3af2b836605852e8ef761d87e1dde4ca5de7de5e1ee3a197ed1",
+    "bench/stage5-fast.mjs": "db09cd8db52aa76dddc565fd2083355cbbf8b425f85c0b785335ff8801440a02",
+    "bench/stage5-public.mjs": "95a2d62dab4a652d45b00a42528456764787253c3f920b53aab8c3cd693e5686",
+    "package-lock.json": "59d4ff55f1f5f85b09d842ff13c12412f4b121aac86c904090ee35bcdfa9bb67",
+    "src/adapters/ollama.mjs": "4111b34ac0989c2e45b1e70f9f1bfda4b92be067438588a2c23cb01c854a903a",
+    "src/adapters/openai.mjs": "9eddcdf127ef1b2565da3c63beba74486fe29c68cd1e5c00d0bac7d4df30cd0b",
+    "src/adapters/reranker.mjs": "7688152e4bd74765957909b2f9354c9897243512c1239d2a672b4be62a7f122f",
+    "src/core/abstention-threshold.mjs": "3f7c6c78d4b9b70e9c146db553ea788cb158d84cd547961244ce8d24f90efa59",
+    "src/core/abstention.mjs": "b3897eb824655c159ba24d818d5dbe8e5087fc83cb19811aa0c3c99ea6e6d328",
+    "src/core/anchors.mjs": "298404942e6d3e465275a4244ba34dca9dc6ee25c3c7d2c8e0f38fcd3b3274d1",
+    "src/core/augment.mjs": "4740b72b4a0753a77fdc56283283d71b0f9613c44a50f22ef2166ff177185338",
+    "src/core/branch-index.mjs": "7ec12f765d444ea27a0a4dfa4e8d9877029f1e68b6ba3504fba077a69b4c9e64",
+    "src/core/consolidation.mjs": "ef16889f3d80d061d07bff60dca325c3bc52fa17bee460873944a583bb2a504c",
+    "src/core/context-window.mjs": "b11698a6919e7ae99d887e925ed083553f88b705babe4ac08ff92c6b3e189831",
+    "src/core/derived.mjs": "7b8d5351828ede6adaa5113ad0d85641b91f2e35917304d6564d8e49d46b4235",
+    "src/core/engine.mjs": "7abaa2e368d312d0c5e74fcc62dfc5d9005f2c9b2f36df58404da19927ac1e63",
+    "src/core/entity-graph.mjs": "5ef7417ba8e53afaee45b4a1f54ee2d67e317dbd1129e5280fd497187fa6fce1",
+    "src/core/events.mjs": "0566ca832522331cb0d4061f1d68d5631ba1087c1a61649ad8ae9c430f6ee3fc",
+    "src/core/extraction.mjs": "5dcde65714e4ad71758646e6aa7dc0c26cae983a5aa62ebf17b5df0253c89806",
+    "src/core/facet-packing.mjs": "9d1722e2c5ac320d453fad537810927c8f9a44a7011e57c7b4112c148be05e5a",
+    "src/core/hop-search.mjs": "dddfb5b0efdc1467184895272682cb67c8c0ad797dfc3227a5e59b0295f17d4e",
+    "src/core/index.mjs": "08196ddb291e22310ed6f66f8d2c744b595fc8fe7e8598dd2a3be27c386d44ed",
+    "src/core/indexeddb.mjs": "51d03c28bf0a9709b696ead68adebeee67e10da353fe60a04f36bfcab143ee21",
+    "src/core/inspection.mjs": "db2c47552f192e2c51625aa8a7a1c93624f7f6b20f7111b32c586ba344dda9f9",
+    "src/core/lineage.mjs": "7ceab95a2faf9a5ee1e24298f6786a61cc8f2429d1b84ac75c1f34e61737249e",
+    "src/core/materialize.mjs": "82933d335fd8942cc7962b2aaf0c413d7454688d5c966b4e2a54733ec2eb77d4",
+    "src/core/model.mjs": "3dec3dc56cf7131d66f2772df4e2631b559f46026e3ad4ccc2aed3c1b74fa2d9",
+    "src/core/node.mjs": "1a5dc6577b1e76d6c3bfc6e277817ea6e2f4262cab7e4fc1526dfc132bf8ae2e",
+    "src/core/packing-gate.mjs": "122c00e6cc0230e6f72cb8e19e592990bb6c50606d237fec9cef3efae7908dad",
+    "src/core/planner.mjs": "2d3d52f79d3819b2dc21a402cfe9ff5c83498d2c443eb3c0b87e3d50d91e9605",
+    "src/core/ppr.mjs": "a5d29f072a23b20595cb44fd98d0b052f99ebdbc3fc490f05c4d4d80b3dd5897",
+    "src/core/preset.mjs": "4916770e16ab42356677eba646dca828fbfcd7758e616ec43297bf889b3f1339",
+    "src/core/procedural-repair.mjs": "11e7f6c6ce3d1d478bb4f4ae601e2d9d31a05165481003db9baa5a4890114f2e",
+    "src/core/procedural.mjs": "5c372ce6cee218c794e02913d3bdd7023447cc42927706a379af967528bbc0be",
+    "src/core/reflect.mjs": "7e40c6d393d7370736e29f83d1aee8c47ea22645a0c2126d627fc7bcbd0ef24d",
+    "src/core/reflection-policy.mjs": "d648efb92c829b573ee6c9e6a0fa90f595d6aacb532cfcbd61906aff72237a75",
+    "src/core/reflector.mjs": "0c7e4f2fc7d37e7e8b55581d73e045898a98185b6e738edbfc47ced15d9a8e43",
+    "src/core/retrieval-five.mjs": "3ca75385021d46f4ec459b8a8a83cd0a6d6f4ac68d948ba7ee88f51e152d8c2d",
+    "src/core/retrieval.mjs": "458604b92786b7968c6095fbb62a6cef4381591f90b5887488c914dd4172e71d",
+    "src/core/rolling.mjs": "b12bb227f69504f48f2679372775e841b989d2636b84641e9b2e05a17e091938",
+    "src/core/scoped-recall.mjs": "02f6d76b01817672f0009a51830407850323151b1273acc718d62c33f7b7e362",
+    "src/core/search.mjs": "4c371300207d27f29539031288e6be7ba5b072a297fb68bb97ca3193727d96a5",
+    "src/core/snapshot.mjs": "a4ea3cde8c8076e6b3cd874e66f0f23a66db637ebb77f4d3095e2f66d121b49a",
+    "src/core/sqlite.mjs": "674b175485cdf1f60e599b62e3676a4760bb1c383042709ea771c68c2af8b949",
+    "src/core/stage-two.mjs": "b8de2ef2eefc6b40e3835d22b71bea9c00ac011b7c45c64adfbb31ac4c5f0450",
+    "src/core/storage.mjs": "ee8fa0b96874f91fea9f38d04ac910321b893a9cd4c66d4acbb8ba3695b24c1f",
+    "src/core/temporal.mjs": "414274c2aaba6def1ba8219933caf00c547c1e1a3b7326edcf2e561cac54c47f",
+    "src/core/text.mjs": "b2e895b1e2b4a627f8f1131f9c177349cb6014171dba3c311bd70fb8fc84fd40",
+    "src/core/tokenizer/count.mjs": "696e7d332a7cc7a2b11aca5d3e9b99874e6f4fc399f91ddfd91f7c8d7c92bdc0",
+    "src/core/tokenizer/o200k.json": "68c0f110754082258249a6584918298cb2efd9ca2ec7cac5ba97d9c1478dab71",
+    "src/core/tokenizer/unicode16.json": "01e68bbde8aaa1b6ee2df3c08704af6c16232d91c7dc3d1780ed33490596b441",
+    "src/core/vectors.mjs": "e52a5a9db8b23bbb75debb480a684f83daca930d381b3cf6a5ab990789ad9fae"
+  },
+  "sourceSha256": "818b4767cc0c481e483248fcf28aaa3768cdaba31b9d479caf769c8667337809",
+  "retrievalSha256": "c36cc0c053a6cf894fb3fd1ccb2084fcf3adf963e277f3b83aeef313df9d2170",
+  "protocol": {
+    "k": 10,
+    "budgetTokens": 2000,
+    "qaSeed": "stage1-dev-qa-v1",
+    "holdoutSeed": "stage3-locked-longmemeval-s-v1",
+    "locomoQaPerCategory": 45,
+    "longmemPerCategory": 20,
+    "splitSeedVersion": 1,
+    "contextTokenizer": "o200k_base",
+    "workers": 6
+  },
+  "datasetSha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+  "questions": 500,
+  "noFutureCutoff": true,
+  "embedding": "text-embedding-3-small",
+  "judge": "gpt-4o-2024-08-06",
+  "snapshots": {
+    "gpt-5-mini": "gpt-5-mini-2025-08-07",
+    "gpt-4o-mini": "gpt-4o-mini-2024-07-18",
+    "gpt-4o": "gpt-4o-2024-08-06"
+  },
+  "officialRevision": "9e0b455f4ef0e2ab8f2e582289761153549043fc",
+  "officialSha256": {
+    "evaluate_qa.py": "ecce9c4c79dc89d99534ac17b383a5cbb5b9f0c69ee98adaf0684742e3d95251",
+    "print_qa_metrics.py": "e9283933a0cefb7a0ded7365e436ae3d1be5aac41853325e6155d83bf07607f0"
+  },
+  "reader": "gpt-4o-mini",
+  "models": {
+    "answer": {
+      "url": "https://api.openai.com/v1/chat/completions",
+      "requestedModel": "gpt-4o-mini-2024-07-18",
+      "digest": null,
+      "digestSource": null,
+      "ollamaVersion": null,
+      "fingerprints": [
+        "fp_2b9e23f072",
+        "fp_0dde35acda",
+        "fp_5e05b8a7d3",
+        "fp_caa65510a9",
+        "fp_28268b17a7",
+        "fp_eaae210c79",
+        "fp_922aedb327",
+        "fp_e17cdfce12",
+        "fp_2de068f8aa",
+        "fp_e61d09ff08",
+        "fp_6062d575aa",
+        "fp_b2849ea4f4"
+      ],
+      "returnedModels": [
+        "gpt-4o-mini-2024-07-18"
+      ],
+      "requestParams": {
+        "max_tokens": 64,
+        "temperature": 0
+      }
+    },
+    "judge": {
+      "url": "https://api.openai.com/v1/chat/completions",
+      "requestedModel": "gpt-4o-2024-08-06",
+      "digest": null,
+      "digestSource": null,
+      "ollamaVersion": null,
+      "fingerprints": [],
+      "returnedModels": [],
+      "requestParams": {
+        "max_tokens": 8,
+        "temperature": 0
+      }
+    },
+    "embed": {
+      "url": "https://api.openai.com/v1/embeddings",
+      "requestedModel": "text-embedding-3-small",
+      "digest": null,
+      "digestSource": null,
+      "ollamaVersion": null,
+      "fingerprints": [],
+      "returnedModels": []
+    }
+  },
+  "contextSetSha256": "ef61847f6a27cef76550c6c47e37cca3cc254657b30141e9a32ff8d3101a48ab",
+  "predictionsSha256": "01c3ab870ff6613bcfedd082fa921b66393f764c62e7ca1f3d8262a7d2e26bbc",
+  "labelsSha256": "0f640cf1f519941157e920bac5b4d013f610643edbd531a7f5ae6012c1eea14c",
+  "tasks": {
+    "single-session-user": {
+      "correct": 64,
+      "total": 70
+    },
+    "multi-session": {
+      "correct": 70,
+      "total": 133
+    },
+    "single-session-preference": {
+      "correct": 4,
+      "total": 30
+    },
+    "temporal-reasoning": {
+      "correct": 73,
+      "total": 133
+    },
+    "knowledge-update": {
+      "correct": 64,
+      "total": 78
+    },
+    "single-session-assistant": {
+      "correct": 51,
+      "total": 56
+    }
+  },
+  "overall": {
+    "correct": 326,
+    "total": 500
+  },
+  "taskAveragedAccuracy": 0.6423390206284942,
+  "abstention": {
+    "correct": 28,
+    "total": 30
+  }
+}

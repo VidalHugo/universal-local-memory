@@ -1,0 +1,30 @@
+[
+  {
+    "domain": "invoice pagination API", "service": "TarnBill", "scopeKey": "wireProfile",
+    "versions": ["reed-12", "slate-28"], "field": "page_key",
+    "values": ["envelope_LX", "offset_FQ", "handle_SK", "cursor_DH"],
+    "check": "seal=receipt_RN", "updatedBranch": "main",
+    "task": "Resume open invoice pages", "indirect": "Continue a suspended billing traversal",
+    "checkTask": "Seal a billing traversal receipt", "query": "Resume open invoice pages",
+    "paraphrase": "Resume open invoice pages after the last batch",
+    "checkQuery": "Seal a billing traversal receipt for the auditor"
+  },
+  {
+    "domain": "机房滚动部署", "service": "松岑发布器", "scopeKey": "部署窗口",
+    "versions": ["北仓冬线", "南仓星线"], "field": "roll_gate",
+    "values": ["arch_WB", "fan_GM", "drain_QS", "hold_NR"],
+    "check": "stamp=canary_XT", "updatedBranch": "work",
+    "task": "恢复分批发布", "indirect": "继续暂停的机群切换",
+    "checkTask": "签发金丝雀验收单", "query": "恢复分批发布",
+    "paraphrase": "恢复分批发布并继续处理剩余节点", "checkQuery": "签发金丝雀验收单并归档"
+  },
+  {
+    "domain": "database snapshot interoperability", "service": "OrioleVault", "scopeKey": "catalogueEpoch",
+    "versions": ["amber-74", "oxide-93"], "field": "snapshot_hint",
+    "values": ["bitmap_TV", "hint_AK", "epoch_MF", "fence_HS"],
+    "check": "attest=sealed_GD", "updatedBranch": "main",
+    "task": "Reopen a frozen catalogue", "indirect": "Attach an archived metadata snapshot",
+    "checkTask": "Certify a reopened catalogue", "query": "Reopen a frozen catalogue",
+    "paraphrase": "Reopen a frozen catalogue after rotation", "checkQuery": "Certify a reopened catalogue for handoff"
+  }
+]

@@ -1,0 +1,8 @@
+[mcp_servers.local-memory]
+command = "node"
+args = ["./node_modules/universal-local-memory/src/mcp/server.mjs"]
+
+[mcp_servers.local-memory.env]
+MEMORY_DB = ".cache/universal-memory.sqlite"
+MEMORY_NAMESPACE = "default"
+MEMORY_BRANCH = "main"

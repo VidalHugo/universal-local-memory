@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "histories": [
+    {
+      "id": "en-address",
+      "category": "address",
+      "speaker": "Rowan",
+      "events": [["2024-02-01", "I get my mail at 19 Otter Lane in York."], ["2024-04-15", "My mail has been coming to 28 Brook Row in Bath since 2024-03-20."]],
+      "questions": [
+        ["Use what Rowan had reported by April 1. Which street was Rowan receiving mail on at that point?", "2024-04-01", "2024-04-01", [0], [["Otter Lane"]], ["Brook Row"]],
+        ["With the April 15 report available, which street was Rowan receiving mail on on April 1?", "2024-04-01", "2024-04-20", [1], [["Brook Row"]], ["Otter Lane"]],
+        ["Where should I mail Rowan a letter now?", "2024-04-20", "2024-04-20", [1], [["Brook Row"]], ["Otter Lane"]]
+      ]
+    },
+    {
+      "id": "zh-address",
+      "category": "address",
+      "speaker": "宁夏",
+      "events": [["2024-05-03", "我住在甘棠路的杏园小区，门牌是七号。"], ["2024-06-11", "我在松雨街的白鹭公寓住下了，终于把书都摆好了。"]],
+      "questions": [
+        ["我现在去哪里看望宁夏？", "2024-07-03", "2024-07-03", [1], [["白鹭公寓", "松雨街"]], ["杏园", "甘棠路"]],
+        ["五月中旬宁夏住在哪个小区？", "2024-05-15", "2024-07-03", [0], [["杏园"]], ["白鹭公寓"]]
+      ]
+    },
+    {
+      "id": "en-address-two",
+      "category": "address",
+      "speaker": "Imani",
+      "events": [["2024-01-10", "I live in a flat on Briar Avenue, in Ely."], ["2024-07-08", "I unpacked the last box at my new home on Whistle Street in Norwich."]],
+      "questions": [
+        ["What city is Imani based in now?", "2024-08-01", "2024-08-01", [1], [["Norwich"]], ["Ely"]],
+        ["Which city did Imani live in during March?", "2024-03-18", "2024-08-01", [0], [["Ely"]], ["Norwich"]]
+      ]
+    },
+    {
+      "id": "en-role",
+      "category": "occupation",
+      "speaker": "Amal",
+      "events": [["2024-01-12", "I work as a pharmacy technician full time."], ["2024-05-20", "My first week as a full-time museum registrar went well."]],
+      "questions": [
+        ["What is Amal's current full-time job?", "2024-06-02", "2024-06-02", [1], [["museum registrar"]], ["pharmacy technician"]],
+        ["What job did Amal have in February?", "2024-02-15", "2024-06-02", [0], [["pharmacy technician"]], ["museum registrar"]]
+      ]
+    },
+    {
+      "id": "zh-role",
+      "category": "occupation",
+      "speaker": "文蕙",
+      "events": [["2024-01-08", "我在砚舟出版社上班，负责给小说校对。"], ["2024-05-07", "我今天第一天在云帆教育报到，正在熟悉这个新团队。"]],
+      "questions": [
+        ["文蕙现在在哪个单位工作？", "2024-06-10", "2024-06-10", [1], [["云帆教育"]], ["砚舟"]],
+        ["文蕙三月份在哪个单位上班？", "2024-03-12", "2024-06-10", [0], [["砚舟出版社", "砚舟"]], ["云帆"]]
+      ]
+    },
+    {
+      "id": "zh-role-two",
+      "category": "occupation",
+      "speaker": "韩茉",
+      "events": [["2024-02-14", "我的全职工作是宠物美容师。"], ["2024-08-10", "医院给我的全职岗位是病案管理员，今天领取了工牌。"]],
+      "questions": [
+        ["韩茉现在的全职岗位是什么？", "2024-09-01", "2024-09-01", [1], [["病案管理员"]], ["宠物美容"]],
+        ["四月份时韩茉靠什么全职工作谋生？", "2024-04-02", "2024-09-01", [0], [["宠物美容师", "宠物美容"]], ["病案"]]
+      ]
+    },
+    {
+      "id": "en-preference",
+      "category": "preference",
+      "speaker": "Jules",
+      "events": [["2024-01-18", "Plain kefir is my usual breakfast drink. I reach for it every morning."], ["2024-06-25", "Tart cherry juice is what I reach for every morning at breakfast these days."]],
+      "questions": [
+        ["What drink would you put out for Jules at breakfast these days?", "2024-07-02", "2024-07-02", [1], [["cherry juice"]], ["kefir"]],
+        ["What was Jules's usual breakfast drink earlier in the year, in February?", "2024-02-12", "2024-07-02", [0], [["kefir"]], ["cherry juice"]]
+      ]
+    },
+    {
+      "id": "zh-preference",
+      "category": "preference",
+      "speaker": "齐乐",
+      "events": [["2024-01-21", "要是你替我点下午茶，我的固定口味是椰奶布丁。"], ["2024-07-01", "下午茶你直接给我点桂花酪吧，这段时间我每次都点这个。"]],
+      "questions": [
+        ["今天替齐乐点下午茶，应该选什么？", "2024-07-03", "2024-07-03", [1], [["桂花酪"]], ["椰奶布丁"]],
+        ["齐乐二月份常点什么作为下午茶？", "2024-02-12", "2024-07-03", [0], [["椰奶布丁"]], ["桂花酪"]]
+      ]
+    },
+    {
+      "id": "en-preference-two",
+      "category": "preference",
+      "speaker": "Marin",
+      "events": [["2024-03-02", "Whenever I rent a bike I ask for the folding model."], ["2024-06-03", "On bike rentals lately I always pick a step-through frame. It fits me better."]],
+      "questions": [
+        ["Which rental bike should I request for Marin now?", "2024-07-21", "2024-07-21", [1], [["step-through", "step through"]], ["folding"]],
+        ["In March, which bike did Marin usually request?", "2024-03-15", "2024-07-21", [0], [["folding"]], ["step-through", "step through"]]
+      ]
+    },
+    {
+      "id": "en-schedule",
+      "category": "schedule",
+      "speaker": "Mina",
+      "events": [["2024-04-03", "The pottery lesson I booked is on 2024-06-10 at 16:00."], ["2024-05-22", "The studio's confirmation for my pottery lesson says 2024-06-17 at 17:30."]],
+      "questions": [
+        ["What date and time should Mina put on the calendar for the pottery lesson now?", "2024-06-01", "2024-06-01", [1], [["June 17", "2024-06-17"], ["17:30", "5:30"]], ["June 10", "2024-06-10"]],
+        ["In April, what date and time did Mina have for the pottery lesson?", "2024-04-20", "2024-06-01", [0], [["June 10", "2024-06-10"], ["16:00", "4:00"]], ["June 17", "2024-06-17"]]
+      ]
+    },
+    {
+      "id": "zh-schedule",
+      "category": "schedule",
+      "speaker": "程夏",
+      "events": [["2024-03-05", "我约的那堂插花课定在五月十七号上午十点。"], ["2024-04-28", "插花课的确认短信到了，上课时间是五月二十号下午两点。"]],
+      "questions": [
+        ["程夏现在应在几号几点去上那堂插花课？", "2024-05-01", "2024-05-01", [1], [["五月二十", "5月20", "2024-05-20"], ["下午两点", "下午2点", "14:00"]], ["五月十七", "5月17"]],
+        ["三月中旬程夏以为那堂插花课定在几号几点？", "2024-03-15", "2024-05-01", [0], [["五月十七", "5月17", "2024-05-17"], ["上午十点", "上午10点", "10:00"]], ["五月二十", "5月20"]]
+      ]
+    },
+    {
+      "id": "zh-schedule-two",
+      "category": "schedule",
+      "speaker": "陆淼",
+      "events": [["2024-03-02", "我每周的普拉提固定在周二晚上七点。"], ["2024-05-15", "我的普拉提教练说从上周起，我的固定课是周四晚上八点。"]],
+      "questions": [
+        ["五月八日之前掌握的信息里，陆淼每周普拉提是什么时候？", "2024-05-08", "2024-05-08", [0], [["周二", "星期二"], ["七点", "7点", "19:00"]], ["周四", "星期四"]],
+        ["知道五月十五日的消息后，陆淼五月九日那周的普拉提是周几几点？", "2024-05-09", "2024-05-20", [1], [["周四", "星期四"], ["八点", "8点", "20:00"]], ["周二", "星期二"]],
+        ["四月中旬，陆淼当时每周几去上普拉提？", "2024-04-15", "2024-05-20", [0], [["周二", "星期二"]], ["周四", "星期四"]]
+      ]
+    }
+  ]
+}

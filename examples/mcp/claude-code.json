@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "local-memory": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./node_modules/universal-local-memory/src/mcp/server.mjs"],
+      "env": {
+        "MEMORY_DB": ".cache/universal-memory.sqlite",
+        "MEMORY_NAMESPACE": "default",
+        "MEMORY_BRANCH": "main"
+      }
+    }
+  }
+}

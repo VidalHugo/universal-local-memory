@@ -1,0 +1,67 @@
+{
+  "name": "universal-local-memory",
+  "version": "0.4.0",
+  "description": "Local-first, zero-dependency AI memory engine with L0/L1/L2 provenance, bi-temporal knowledge graph, procedural stale repair, GPU reranking, SDK, HTTP sidecar, CLI, and 10-tool MCP server.",
+  "keywords": [
+    "ai-memory",
+    "agent-memory",
+    "llm-memory",
+    "long-term-memory",
+    "mcp",
+    "model-context-protocol",
+    "local-first",
+    "sqlite",
+    "indexeddb",
+    "rag",
+    "knowledge-graph",
+    "bitemporal",
+    "procedural-memory",
+    "longmemeval",
+    "locomo",
+    "zero-dependency",
+    "typescript"
+  ],
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/VidalHugo/universal-local-memory.git"
+  },
+  "homepage": "https://github.com/VidalHugo/universal-local-memory#readme",
+  "bugs": {
+    "url": "https://github.com/VidalHugo/universal-local-memory/issues"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "files": ["src", "types", "examples"],
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {"types": "./types/index.d.ts", "import": "./src/core/index.mjs"},
+    "./node": {"types": "./types/node.d.ts", "import": "./src/core/node.mjs"},
+    "./ollama": {"types": "./types/ollama.d.ts", "import": "./src/adapters/ollama.mjs"},
+    "./openai": {"types": "./types/openai.d.ts", "import": "./src/adapters/openai.mjs"},
+    "./reranker": {"types": "./types/reranker.d.ts", "import": "./src/adapters/reranker.mjs"},
+    "./server": {"types": "./types/server.d.ts", "import": "./src/server/http.mjs"}
+  },
+  "bin": {
+    "memory-mcp": "./src/mcp/server.mjs",
+    "ulm": "./src/cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:coverage": "node --experimental-test-coverage --test-coverage-include=src/** --test test/*.test.mjs",
+    "benchmark": "node bench/run.mjs",
+    "bench:download": "node bench/download.mjs",
+    "bench:probe": "node bench/probe.mjs",
+    "bench:stage1": "node bench/stage1.mjs",
+    "bench:stage2": "node bench/stage2.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "fake-indexeddb": "6.2.8",
+    "gpt-tokenizer": "4.1.2",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "domain": "delegated approval policy", "service": "JuniperDesk", "scopeKey": "policyDialect",
+    "versions": ["cedar-51", "flint-86"], "field": "review_lane",
+    "values": ["cabinet_PL", "quorum_YD", "witness_ZH", "steward_BR"],
+    "check": "proof=folio_VJ", "updatedBranch": "work",
+    "task": "Route a delegated approval", "indirect": "Dispatch a substitute signatory request",
+    "checkTask": "File a signatory proof", "query": "Route a delegated approval",
+    "paraphrase": "Route a delegated approval for the afternoon queue", "checkQuery": "File a signatory proof for the archive"
+  },
+  {
+    "domain": "中文前端字形渲染", "service": "澄墨排字台", "scopeKey": "字形协议",
+    "versions": ["鹿鸣枝", "鹤书枝"], "field": "glyph_path",
+    "values": ["tile_UX", "outline_BJ", "atlas_GK", "ribbon_CD"],
+    "check": "trace=paper_KW", "updatedBranch": "main",
+    "task": "恢复竖排字形显示", "indirect": "续接中止的纵向排印",
+    "checkTask": "登记字形校样凭据", "query": "恢复竖排字形显示",
+    "paraphrase": "恢复竖排字形显示并继续排印", "checkQuery": "登记字形校样凭据用于复核"
+  },
+  {
+    "domain": "instrument telemetry SDK", "service": "VelaMeter", "scopeKey": "driverFamily",
+    "versions": ["mistral-37", "solano-64"], "field": "sample_frame",
+    "values": ["gauge_NP", "stream_BX", "burst_QJ", "slice_LT"],
+    "check": "cert=beacon_ZA", "updatedBranch": "work",
+    "task": "Resume the sensor sampler", "indirect": "Continue a paused instrument acquisition",
+    "checkTask": "Register an instrument calibration certificate", "query": "Resume the sensor sampler",
+    "paraphrase": "Resume the sensor sampler after a short pause",
+    "checkQuery": "Register an instrument calibration certificate for inspection"
+  }
+]

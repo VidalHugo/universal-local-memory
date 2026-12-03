@@ -1,0 +1,21 @@
+# 开源记忆框架的工程能力
+
+核对日期为 2026-12-02。上游列依据公开源码和一手文档，表中的「？」表示所引资料未证实相同的实现保证。「无外部 DB」指至少一种持久化配置可以免去独立数据库服务。模型端点和驱动依赖另算。本机实际运行的软件版本、指标和阻塞原因见[实测榜单](results/stage5-final-leaderboard.json)。
+
+| 引擎 | 无外部 DB 的持久化选项 | SQLite / 浏览器 IndexedDB | 原生分支与权限粒度 | 双时间图谱 | L0/L1/L2 与溯源 | 程序性记忆与失效修复 | 零运行时外部包 | MCP / HTTP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Universal Local-First Memory | SQLite 文件或浏览器存储 | 两种适配器均有 | 按序号 fork 共享历史前缀，namespace 与原文读者 ACL | 有效时间、获知时间 | L0/L1 摘要及派生记录引用 L2 原文 ID | 轨迹蒸馏、反馈、依赖失效、局部修复 | 是 | 10 工具 stdio MCP、HTTP sidecar |
+| Mem0 OSS | Python 可选本地 Qdrant 路径 | SQLite 保存历史；IndexedDB ？ | 用户、代理和运行范围；前缀 fork 与逐源 ACL ？ | ？ | 记忆历史；三层逐事件引用 ？ | 有程序记忆类型；依赖修复 ？ | 否 | 自托管 REST；独立官方 MCP 项目连接 Mem0 API |
+| Graphiti（Zep 的开源图引擎） | 主仓列有嵌入式 Relate；另有 Neo4j、FalkorDB、Neptune | 嵌入式选项为图引擎；这两种适配器 ？ | `group_id` 图分区；参考服务由宿主补充授权；前缀 fork ？ | 有效时间、系统时间 | 事实边存储 episode 引用；三层 ？ | 可使矛盾事实失效；程序依赖修复 ？ | 否 | 参考 MCP 和 REST 服务 |
+| Mastra Memory | 本地 libSQL 文件 | libSQL；IndexedDB ？ | `cloneThread` 复制消息；服务器可配置角色及资源权限 | ？ | 观察记录可回查原消息；三层引用 ？ | Observer/Reflector 整理记录；程序依赖修复 ？ | 否 | MCP 和 HTTP，按配置开放 memory 工具 |
+| Letta / MemGPT | Letta Code CLI 可在本地进程中保存代理状态 | 当前本机运行时的这两种适配器 ？ | 对话按消息 fork；Letta Code 控制跨代理的记忆目录访问 | ？ | Git 管理的 MemFS；三层逐事件引用 ？ | 代理可更新记忆；程序依赖修复 ？ | 否 | 自托管 App Server；另有托管 MCP |
+| OpenViking | LocalFS 与嵌入式向量索引 | 主存储为文件系统与向量后端；同等适配器 ？ | 租户 ACL 和文件树快照分支；逐事件 fork ？ | ？ | 目录 L0 摘要、L1 概览、L2 原文件；逐事件引用 ？ | 会话提取任务经验，管理技能；程序依赖修复 ？ | 否 | HTTP API 和 MCP |
+
+## 各行依据
+
+- **Universal Local-First Memory**。三种适配器运行相同的引擎。派生记录检查来源可见性，分支继承已冻结的事件前缀和派生版本。程序性测试覆盖依赖被替换、被撤销、修复冲突和历史查询。MCP 客户端翻两页可发现十项工具。[引擎](../src/core/engine.mjs) · [派生记录](../src/core/derived.mjs) · [分支、权限与修复测试](../test/procedural-repair.test.mjs) · [传输层测试](../test/stage5-transport.test.mjs) · [包清单](../package.json)
+- **Mem0**。Python Qdrant 适配器在本地路径上创建客户端。历史库用 SQLite；`Memory.add` 接受作用域字段和程序性记忆类型。自托管 REST 服务与官方 MCP 项目分别发布，后者的快速上手需要 Mem0 API 密钥。本机缓存的 JS 版本须单独探测。[Qdrant 驱动](https://github.com/mem0ai/mem0/blob/main/mem0/vector_stores/qdrant.py) · [历史库](https://github.com/mem0ai/mem0/blob/main/mem0/memory/storage.py) · [Python 记忆接口](https://github.com/mem0ai/mem0/blob/main/mem0/memory/main.py) · [依赖](https://github.com/mem0ai/mem0/blob/main/pyproject.toml) · [自托管服务](https://github.com/mem0ai/mem0/tree/main/server) · [MCP](https://github.com/mem0ai/mem0-mcp)
+- **Graphiti**。主仓安装说明列有需要 Python 3.11+ 的嵌入式 Relate。部分版本的快速上手只列出外部图数据库。应按所装版本选择驱动。边模型保存事实的有效期、记录/失效时间及来源 episode。主仓把认证与授权交给参考服务的部署者。商业 Zep 的服务能力须另行评估。[驱动、MCP、REST 与授权边界](https://github.com/getzep/graphiti) · [按版本的快速上手](https://help.getzep.com/graphiti/getting-started/quick-start) · [图命名空间](https://help.getzep.com/graphiti/core-concepts/graph-namespacing) · [边模型](https://github.com/getzep/graphiti/blob/main/graphiti_core/edges.py) · [依赖](https://github.com/getzep/graphiti/blob/main/pyproject.toml)
+- **Mastra**。libSQL 存储可使用本地文件。`cloneThread` 可筛选要复制的消息，也可复制工作记忆与观察记录。观察式记忆支持回查原消息。服务器 MCP 的工具调用复用 HTTP 路由的权限与归属检查。[本地存储与观察式记忆](https://mastra.ai/docs/memory/observational-memory) · [cloneThread](https://mastra.ai/reference/memory/cloneThread) · [MCP 与权限](https://mastra.ai/docs/server/mcp) · [依赖](https://github.com/mastra-ai/mastra/blob/main/packages/memory/package.json)
+- **Letta**。上游将原 V1 API server 归档，当前运行时在 `letta-code`。本地 CLI 在进程内保存代理状态，App Server 支持自托管。公开的对话 fork 接口可指定截至哪条消息，使用当前记忆块重建系统消息。Letta Code 的跨代理目录保护和托管 MCP 分属不同接口与部署范围。[版本与源仓说明](https://github.com/letta-ai/letta) · [本地运行和自托管](https://docs.letta.com/self-hosting) · [对话 fork](https://docs.letta.com/api/resources/conversations/methods/fork) · [MemFS](https://docs.letta.com/configuration/memory) · [权限](https://docs.letta.com/configuration/permissions) · [托管 MCP](https://docs.letta.com/platform/hosted-mcp) · [依赖](https://github.com/letta-ai/letta-code/blob/main/package.json)
+- **OpenViking**。本地存储由文件系统与向量索引组成。摘要和概览帮助代理按目录找到源文件。快照保存选定文件树的版本，恢复时适用当前权限。经验记录和技能均可成为检索对象。[架构与 L0/L1/L2](https://github.com/volcengine/OpenViking) · [存储](https://docs.openviking.ai/en/concepts/05-storage) · [本地索引与部署](https://docs.openviking.ai/en/guides/03-deployment) · [快照与 ACL](https://docs.openviking.ai/en/api/11-snapshot) · [经验与技能](https://docs.openviking.ai/en/concepts/02-context-types) · [MCP 接口](https://docs.openviking.ai/en/agent-integrations/16-capability-reference) · [依赖](https://github.com/volcengine/OpenViking/blob/main/pyproject.toml)
