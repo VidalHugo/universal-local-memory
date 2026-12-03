@@ -51,6 +51,10 @@ Modern AI memory frameworks usually force a painful trilemma:
 
 ## Official LongMemEval-S (500 Questions) Leaderboard
 
+<p align="center">
+  <img src="docs/assets/longmemeval-benchmark.svg" alt="Official LongMemEval-S 500-Question Benchmark Comparison" width="100%" />
+</p>
+
 All ULM public scores below were graded by the **unmodified official [`xiaowu0162/LongMemEval`](https://github.com/xiaowu0162/LongMemEval) evaluation scripts** (`evaluate_qa.py` + `print_qa_metrics.py`, SHA-256 verified) with the pinned official **`gpt-4o-2024-08-06`** judge across all 500 questions (~115K tokens per conversation history). Every run's raw predictions, official judge labels, SHA-256 digests, and USD cost ledgers are checked into [`bench/results/`](bench/results/).
 
 ### 1. Same-Reader Benchmark (`gpt-4o`, Official `gpt-4o` Judge)

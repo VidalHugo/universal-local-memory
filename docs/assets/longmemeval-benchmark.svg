@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" width="920" height="430" role="img" aria-label="Official LongMemEval-S 500-Question Benchmark Comparison">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#161b22"/>
+    </linearGradient>
+    <linearGradient id="barGold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2ea043"/>
+      <stop offset="100%" stop-color="#3fb950"/>
+    </linearGradient>
+    <linearGradient id="barBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1f6feb"/>
+      <stop offset="100%" stop-color="#58a6ff"/>
+    </linearGradient>
+    <linearGradient id="barCyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0e8a8a"/>
+      <stop offset="100%" stop-color="#39d3d3"/>
+    </linearGradient>
+    <linearGradient id="barMuted" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#30363d"/>
+      <stop offset="100%" stop-color="#484f58"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="920" height="430" rx="14" fill="url(#bg)" stroke="#30363d" stroke-width="1.2"/>
+
+  <!-- Header -->
+  <text x="28" y="38" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="700">LongMemEval-S (500 Questions · Official gpt-4o-2024-08-06 Judge)</text>
+  <text x="28" y="59" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">Universal Local-First Memory Engine (ULM) — Zero External DB · Zero Runtime Dependencies (SQLite WAL)</text>
+
+  <!-- Left Panel: gpt-4o Same-Reader -->
+  <text x="28" y="96" fill="#58a6ff" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700">SAME-READER TRACK: gpt-4o</text>
+  <line x1="28" y1="104" x2="438" y2="104" stroke="#21262d" stroke-width="1"/>
+
+  <!-- Row 1: ULM Hyper + GPU -->
+  <text x="28" y="130" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="700">ULM Hyper + GPU (8K)</text>
+  <rect x="200" y="116" width="187" height="20" rx="4" fill="url(#barGold)"/>
+  <text x="394" y="131" fill="#3fb950" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="700">85.0%</text>
+
+  <!-- Row 2: Mastra OM -->
+  <text x="28" y="164" fill="#c9d1d9" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">Mastra OM (gpt-4o)</text>
+  <rect x="200" y="150" width="185" height="20" rx="4" fill="url(#barMuted)"/>
+  <text x="392" y="165" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">84.2%</text>
+
+  <!-- Row 3: ULM Fast-V2 + GPU -->
+  <text x="28" y="198" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="600">ULM Fast-V2 ($0 write)</text>
+  <rect x="200" y="184" width="180" height="20" rx="4" fill="url(#barCyan)"/>
+  <text x="387" y="199" fill="#39d3d3" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="600">81.8%</text>
+
+  <!-- Row 4: Supermemory -->
+  <text x="28" y="232" fill="#c9d1d9" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">Supermemory (gpt-4o)</text>
+  <rect x="200" y="218" width="179" height="20" rx="4" fill="url(#barMuted)"/>
+  <text x="386" y="233" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">81.6%</text>
+
+  <!-- Row 5: Mastra RAG -->
+  <text x="28" y="266" fill="#c9d1d9" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">Mastra RAG (topK 20)</text>
+  <rect x="200" y="252" width="176" height="20" rx="4" fill="url(#barMuted)"/>
+  <text x="383" y="267" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">80.1%</text>
+
+  <!-- Row 6: Zep / Graphiti -->
+  <text x="28" y="300" fill="#c9d1d9" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">Zep / Graphiti</text>
+  <rect x="200" y="286" width="157" height="20" rx="4" fill="url(#barMuted)"/>
+  <text x="364" y="301" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">71.2%</text>
+
+  <!-- Row 7: Full Context -->
+  <text x="28" y="334" fill="#c9d1d9" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">GPT-4o Full (115K raw)</text>
+  <rect x="200" y="320" width="132" height="20" rx="4" fill="url(#barMuted)"/>
+  <text x="339" y="335" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">60.2%</text>
+
+  <!-- Divider -->
+  <line x1="462" y1="84" x2="462" y2="352" stroke="#21262d" stroke-width="1.2"/>
+
+  <!-- Right Panel: Strong-Reader Track -->
+  <text x="486" y="96" fill="#3fb950" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700">FRONTIER READER TRACK: gpt-5-mini / Pro</text>
+  <line x1="486" y1="104" x2="892" y2="104" stroke="#21262d" stroke-width="1"/>
+
+  <!-- Row 1: Mastra OM gpt-5-mini -->
+  <text x="486" y="130" fill="#c9d1d9" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">Mastra OM (gpt-5-mini)</text>
+  <rect x="668" y="116" width="180" height="20" rx="4" fill="url(#barMuted)"/>
+  <text x="854" y="131" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">94.9%*</text>
+
+  <!-- Row 2: ULM Hyper Full-L1 Macro -->
+  <text x="486" y="164" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="700">ULM Hyper Full (Macro)</text>
+  <rect x="668" y="150" width="179" height="20" rx="4" fill="url(#barGold)"/>
+  <text x="854" y="165" fill="#3fb950" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="700">94.4%</text>
+
+  <!-- Row 3: ULM Hyper Full-L1 Overall -->
+  <text x="486" y="198" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="700">ULM Hyper Full (Overall)</text>
+  <rect x="668" y="184" width="177" height="20" rx="4" fill="url(#barBlue)"/>
+  <text x="852" y="199" fill="#58a6ff" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="700">93.4%</text>
+
+  <!-- Row 4: Hindsight Gemini 3 Pro -->
+  <text x="486" y="232" fill="#c9d1d9" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">Hindsight (Gemini 3 Pro)</text>
+  <rect x="668" y="218" width="174" height="20" rx="4" fill="url(#barMuted)"/>
+  <text x="849" y="233" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">91.4%</text>
+
+  <!-- Row 5: ULM Fast-V2 0-LLM -->
+  <text x="486" y="266" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="600">ULM Fast-V2 ($0 write)</text>
+  <rect x="668" y="252" width="171" height="20" rx="4" fill="url(#barCyan)"/>
+  <text x="846" y="267" fill="#39d3d3" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="600">90.0%</text>
+
+  <!-- Row 6: Hindsight GPT-OSS 120B -->
+  <text x="486" y="300" fill="#c9d1d9" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">Hindsight (OSS 120B)</text>
+  <rect x="668" y="286" width="169" height="20" rx="4" fill="url(#barMuted)"/>
+  <text x="844" y="301" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">89.0%</text>
+
+  <!-- Row 7: Supermemory gpt-5 -->
+  <text x="486" y="334" fill="#c9d1d9" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">Supermemory (gpt-5)</text>
+  <rect x="668" y="320" width="161" height="20" rx="4" fill="url(#barMuted)"/>
+  <text x="836" y="335" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12">84.6%</text>
+
+  <!-- Footer -->
+  <line x1="28" y1="368" x2="892" y2="368" stroke="#21262d" stroke-width="1"/>
+  <text x="28" y="392" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5">ULM Hyper uses single-pass gpt-4o-mini observer ($5.53 total across 18,981 unique sessions) + local RTX 5060 Qwen3-Reranker-0.6B.</text>
+  <text x="28" y="410" fill="#6e7681" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11">*Upstream numbers from public reports; all ULM JSON receipts &amp; official judge labels verified in bench/results/.</text>
+</svg>

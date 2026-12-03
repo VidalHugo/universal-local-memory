@@ -51,6 +51,10 @@
 
 ## LongMemEval-S（500 题全量）官方榜单实测
 
+<p align="center">
+  <img src="docs/assets/longmemeval-benchmark.svg" alt="LongMemEval-S 500 题官方榜单对比" width="100%" />
+</p>
+
 以下 ULM 公开成绩均由**完全未修改的官方 [`xiaowu0162/LongMemEval`](https://github.com/xiaowu0162/LongMemEval) 评测脚本**（`evaluate_qa.py` + `print_qa_metrics.py`，SHA-256 严格校验）配合官方指定 **`gpt-4o-2024-08-06`** 裁判完成全量 500 题评分（单题历史约 115K tokens）。每一组运行的原始回答、官方裁判标签、SHA-256 摘要与 USD 成本账本全部公开存放在 [`bench/results/`](bench/results/)。
 
 ### 1. `gpt-4o` 同口径横评（官方 `gpt-4o` 裁判）
