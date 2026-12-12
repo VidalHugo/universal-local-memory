@@ -9,33 +9,43 @@ import pkg from '../package.json' with {type: 'json'};
 
 const help = `Usage: ulm <command> [options]
 
-  serve         [--db <path>] [--host 127.0.0.1] [--port 8765] [--api-key <token>]
+  serve         [--db <path>] [--host 127.0.0.1] [--port 8765] [--api-key <token>] [--preset <name>]
   mcp           [--db <path>]
   ingest        --text "<text>" [--session default] [--speaker user] [--id <id>]
-  recall        "<query>" [--preset fast-v2|hyper] [--budget-tokens <n>] [--limit 10] [--json]
+  recall        "<query>" [--preset <name>] [--budget-tokens <n>] [--budget-bytes <n>] [--limit 10] [--json]
                 [--role-aware-packing] [--session-diversity] [--adaptive-depth] [--temporal-headers]
+                [--evidence-ledger] [--l1-zoom-in] [--l1-dense-ranking] [--assistant-full-reveal]
+                [--bridge-expansion] [--calibrated-abstention] [--procedural-framing] [--ann]
   observe       [--session <id>] [--concurrency <n>] [--max-input-tokens <n>]
-  consolidate   --mode observe [--session <id>]
+                [--structured] [--preserve-list-summary] [--json]
+  consolidate   --mode observe [same options as observe]
+  warm          [--branch <branch>] [--json]
   reflect       "<query>" [--json]
   timeline      [--limit 20] [--json]
-  stats         [--json]
+  stats         [--no-persist-cache] [--json]
   branch fork   --name <branch> [--from main] [--at-seq <n>]
   branch diff   --left <branch> --right <branch>
   --help | --version
 
+Presets for recall and serve: fast (default), fast-v2, fast-v3, sota, hyper, hyper-v2.
+Use --no-<flag> to turn off a boolean preset default.
 All commands accept --db <path> (default: MEMORY_DB or .cache/universal-memory.sqlite).
 Memory commands accept --branch (default: MEMORY_BRANCH or main).
 MEMORY_NAMESPACE and MEMORY_PRINCIPAL bind the scope. MEMORY_API_KEY sets the serve token.`;
 
-const observeFlags = ['branch', 'as-of', 'known-at', 'session', 'concurrency', 'max-input-tokens', 'assistant-tokens', 'max-tokens', 'json'];
-const packingFlags = ['role-aware-packing', 'session-diversity', 'adaptive-depth', 'temporal-headers'];
-const boolFlags = new Set(['json', 'observations', ...packingFlags]);
+const observeFlags = ['branch', 'as-of', 'known-at', 'session', 'concurrency', 'max-input-tokens', 'assistant-tokens',
+    'max-tokens', 'structured', 'preserve-list-summary', 'json'];
+const packingFlags = ['role-aware-packing', 'session-diversity', 'adaptive-depth', 'temporal-headers',
+    'evidence-ledger', 'l1-zoom-in', 'l1-dense-ranking', 'assistant-full-reveal', 'bridge-expansion',
+    'calibrated-abstention', 'procedural-framing', 'ann'];
+const boolFlags = new Set(['json', 'observations', 'structured', 'preserve-list-summary', 'persist-cache', ...packingFlags]);
 const flags = {
     serve: ['host', 'port', 'api-key', 'preset'], mcp: [], ingest: ['branch', 'session', 'speaker', 'id', 'text', 'role', 'occurred-at'],
     recall: ['branch', 'as-of', 'known-at', 'reference-time', 'budget-tokens', 'budget-bytes', 'limit', 'layers', 'preset', 'json',
         ...packingFlags, 'assistant-threshold-tokens', 'session-seats', 'max-sessions', 'l1-budget-ratio'],
     observe: observeFlags, consolidate: ['mode', ...observeFlags], reflect: ['branch', 'json'],
-    timeline: ['branch', 'limit', 'json'], stats: ['branch', 'json'], fork: ['name', 'from', 'at-seq'],
+    timeline: ['branch', 'limit', 'json'], stats: ['branch', 'persist-cache', 'json'], warm: ['branch', 'json'],
+    fork: ['name', 'from', 'at-seq'],
     diff: ['left', 'right', 'observations']
 };
 
@@ -111,7 +121,8 @@ async function main(argv) {
     const scope = {branch: values.branch ?? process.env.MEMORY_BRANCH ?? 'main',
         namespace: process.env.MEMORY_NAMESPACE ?? 'default', principal: process.env.MEMORY_PRINCIPAL ?? null};
     const preset = values.preset ?? 'fast';
-    const needsObserver = command === 'observe' || command === 'consolidate' || command === 'serve' && preset !== 'fast-v2';
+    const needsObserver = command === 'observe' || command === 'consolidate' ||
+        command === 'serve' && !['fast-v2', 'fast-v3'].includes(preset);
     const {engine, close} = await createMemory({db, preset, ...(needsObserver && {observer: observerEndpoint()})});
     try {
         let result;
@@ -123,6 +134,7 @@ async function main(argv) {
         case 'consolidate':
             result = await engine.consolidate({...scope, asOf: values['as-of'], knownAt: values['known-at'],
                 mode: command === 'observe' ? 'observe' : required(values.mode, '--mode'), sessionId: values.session,
+                structured: values.structured, preserveListSummary: values['preserve-list-summary'],
                 concurrency: integer(values.concurrency, 'concurrency'), maxInputTokens: integer(values['max-input-tokens'], 'max-input-tokens'),
                 assistantTokens: integer(values['assistant-tokens'], 'assistant-tokens'), maxTokens: integer(values['max-tokens'], 'max-tokens')});
             break;
@@ -154,8 +166,13 @@ async function main(argv) {
             if (!values.json) return printTimeline(result);
             break;
         case 'stats':
-            result = await engine.stats(scope);
+            result = await engine.stats({...scope, persistCache: values['persist-cache']});
             if (!values.json) return printStats(result);
+            break;
+        case 'warm':
+            result = await engine.warmIndexes(scope);
+            if (!values.json) return console.log(scope.namespace + '/' + scope.branch, 'cached stats and procedure graph |',
+                result.annVectors, 'passage vectors |', result.keyAnnVectors, 'key vectors');
             break;
         case 'fork': result = await engine.fork({...scope, branch: required(values.name, '--name'),
             from: values.from ?? scope.branch, atSeq: integer(values['at-seq'], 'at-seq')}); break;

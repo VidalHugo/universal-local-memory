@@ -1,0 +1,1737 @@
+{
+  "schemaVersion": 1,
+  "measuredAt": "2026-12-12T07:12:48.142Z",
+  "node": "v24.19.0",
+  "sqlite": "3.53.3",
+  "platform": "win32",
+  "arch": "x64",
+  "cpu": "Intel(R) Core(TM) i7-14650HX",
+  "scriptSha256": "65556cf3788ac66a1eed26de1da21f17669812fb4bd426d8d5e70c465465b597",
+  "sourceSha256": "0c67d15446dfcf312983a9a1cfed37a0ca324a9bd8c1ccc7798e4f789a91b02f",
+  "mode": "fast",
+  "vectorConfig": {
+    "seed": 77341,
+    "clusters": 16,
+    "noise": 0.8,
+    "dimensions": 384,
+    "queries": 50,
+    "warmups": 6,
+    "append": 10
+  },
+  "recall": {
+    "retrievalStage": "S1",
+    "limit": 10,
+    "budget": 5000,
+    "graph": false,
+    "temporal": false,
+    "adaptive": false,
+    "hop2": false
+  },
+  "timing": "Median and nearest-rank P95 in ms. Alternating paired reads. OS page cache enabled. Append includes ingest and indexing.",
+  "trackA": [
+    {
+      "size": 1500,
+      "build": {
+        "ingestMs": 48.72040000000001,
+        "indexMs": 2201.5582,
+        "disk": {
+          "journalMode": "wal",
+          "databaseBytes": 4096,
+          "walBytes": 2645072,
+          "shmBytes": 32768,
+          "totalBytes": 2681936
+        },
+        "checkpointBytes": 2572288
+      },
+      "cold": {
+        "openMs": 1.335099999999784,
+        "firstRecallMs": 30.42599999999993,
+        "rebuildAdds": 0,
+        "eventScans": 1,
+        "eventRows": 1500,
+        "eventGets": 0,
+        "annReads": 1,
+        "vectorLogScans": 0,
+        "writes": 0
+      },
+      "exact": {
+        "p50Ms": 1.88149999999996,
+        "p95Ms": 2.4738000000002103
+      },
+      "hnsw": {
+        "p50Ms": 1.3668499999998858,
+        "p95Ms": 1.7622000000001208
+      },
+      "shortlist": 128,
+      "speedupP50": 1.376522661594262,
+      "hits": 500,
+      "recallAt10": 1,
+      "exactCosines": 75000,
+      "hnswCosines": 33660,
+      "cosineSavedPct": 55.120000000000005,
+      "fallbacks": 0,
+      "append": {
+        "ms": 36.61050000000023,
+        "adds": 10,
+        "disk": {
+          "journalMode": "wal",
+          "databaseBytes": 2572288,
+          "walBytes": 1034152,
+          "shmBytes": 32768,
+          "totalBytes": 3639208
+        }
+      },
+      "samples": [
+        {
+          "id": 0,
+          "exactMs": 2.0010999999999513,
+          "hnswMs": 1.4414999999999054,
+          "visited": 577,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 1,
+          "exactMs": 2.329400000000078,
+          "hnswMs": 1.6842999999998938,
+          "visited": 626,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 2,
+          "exactMs": 2.0546999999996842,
+          "hnswMs": 1.6845000000002983,
+          "visited": 699,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 3,
+          "exactMs": 1.9115999999999076,
+          "hnswMs": 2.68730000000005,
+          "visited": 669,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 4,
+          "exactMs": 1.8870999999999185,
+          "hnswMs": 1.3661999999999352,
+          "visited": 490,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 5,
+          "exactMs": 2.1215000000001965,
+          "hnswMs": 1.2638999999999214,
+          "visited": 575,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 6,
+          "exactMs": 1.8766000000000531,
+          "hnswMs": 1.5190999999999804,
+          "visited": 742,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 7,
+          "exactMs": 1.841099999999642,
+          "hnswMs": 1.376299999999901,
+          "visited": 637,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 8,
+          "exactMs": 1.9528999999997723,
+          "hnswMs": 1.536200000000008,
+          "visited": 738,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 9,
+          "exactMs": 2.1328999999996086,
+          "hnswMs": 1.4836999999997715,
+          "visited": 676,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 10,
+          "exactMs": 2.4738000000002103,
+          "hnswMs": 1.514599999999973,
+          "visited": 645,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 11,
+          "exactMs": 1.988299999999981,
+          "hnswMs": 1.3401999999996406,
+          "visited": 512,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 12,
+          "exactMs": 2.0138999999999214,
+          "hnswMs": 1.4889000000002852,
+          "visited": 661,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 13,
+          "exactMs": 2.5686000000000604,
+          "hnswMs": 1.519800000000032,
+          "visited": 792,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 14,
+          "exactMs": 2.2794999999996435,
+          "hnswMs": 1.3447999999998501,
+          "visited": 585,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 15,
+          "exactMs": 1.7192000000000007,
+          "hnswMs": 1.3674999999998363,
+          "visited": 680,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 16,
+          "exactMs": 1.71100000000024,
+          "hnswMs": 1.4321999999997388,
+          "visited": 742,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 17,
+          "exactMs": 1.7813000000001011,
+          "hnswMs": 1.3961999999996806,
+          "visited": 678,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 18,
+          "exactMs": 1.8155000000001564,
+          "hnswMs": 1.4045000000000982,
+          "visited": 719,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 19,
+          "exactMs": 1.8547000000003209,
+          "hnswMs": 1.780500000000302,
+          "visited": 715,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 20,
+          "exactMs": 1.93329999999969,
+          "hnswMs": 1.3373999999998887,
+          "visited": 631,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 21,
+          "exactMs": 1.9263999999998305,
+          "hnswMs": 1.1834999999996398,
+          "visited": 622,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 22,
+          "exactMs": 1.8588999999997213,
+          "hnswMs": 1.356499999999869,
+          "visited": 683,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 23,
+          "exactMs": 1.7112999999999374,
+          "hnswMs": 1.2498000000000502,
+          "visited": 702,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 24,
+          "exactMs": 2.515100000000075,
+          "hnswMs": 1.7622000000001208,
+          "visited": 718,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 25,
+          "exactMs": 1.8498999999997068,
+          "hnswMs": 1.3423000000002503,
+          "visited": 671,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 26,
+          "exactMs": 1.9178999999999178,
+          "hnswMs": 1.3506000000002132,
+          "visited": 685,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 27,
+          "exactMs": 1.8648999999995794,
+          "hnswMs": 1.3117999999999483,
+          "visited": 606,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 28,
+          "exactMs": 1.7325999999998203,
+          "hnswMs": 1.4810999999999694,
+          "visited": 596,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 29,
+          "exactMs": 1.8126999999999498,
+          "hnswMs": 1.3454999999999018,
+          "visited": 748,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 30,
+          "exactMs": 1.9407999999998538,
+          "hnswMs": 1.292699999999968,
+          "visited": 746,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 31,
+          "exactMs": 1.8191999999999098,
+          "hnswMs": 1.3061999999999898,
+          "visited": 706,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 32,
+          "exactMs": 1.7128999999999905,
+          "hnswMs": 1.251800000000003,
+          "visited": 646,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 33,
+          "exactMs": 2.1904999999997017,
+          "hnswMs": 1.2977000000000771,
+          "visited": 758,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 34,
+          "exactMs": 1.7945000000004256,
+          "hnswMs": 1.344300000000203,
+          "visited": 730,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 35,
+          "exactMs": 1.7400000000002365,
+          "hnswMs": 1.7028000000000247,
+          "visited": 716,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 36,
+          "exactMs": 1.8863999999998668,
+          "hnswMs": 1.152599999999893,
+          "visited": 505,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 37,
+          "exactMs": 1.7278999999998632,
+          "hnswMs": 1.2349000000003798,
+          "visited": 627,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 38,
+          "exactMs": 1.8362999999999374,
+          "hnswMs": 1.3581999999996697,
+          "visited": 719,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 39,
+          "exactMs": 1.7912000000001171,
+          "hnswMs": 1.3652999999999338,
+          "visited": 659,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 40,
+          "exactMs": 1.7561000000000604,
+          "hnswMs": 1.406500000000051,
+          "visited": 799,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 41,
+          "exactMs": 1.8058999999998377,
+          "hnswMs": 1.6093999999998232,
+          "visited": 752,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 42,
+          "exactMs": 1.8045000000001892,
+          "hnswMs": 1.7218000000002576,
+          "visited": 743,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 43,
+          "exactMs": 1.9232999999999265,
+          "hnswMs": 1.2739999999998872,
+          "visited": 554,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 44,
+          "exactMs": 1.8239000000003216,
+          "hnswMs": 1.4002000000000407,
+          "visited": 628,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 45,
+          "exactMs": 2.240600000000086,
+          "hnswMs": 1.2923000000000684,
+          "visited": 712,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 46,
+          "exactMs": 1.9636000000000422,
+          "hnswMs": 1.266700000000128,
+          "visited": 671,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 47,
+          "exactMs": 1.9774999999999636,
+          "hnswMs": 1.2563999999997577,
+          "visited": 696,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 48,
+          "exactMs": 1.9129000000002634,
+          "hnswMs": 1.5061000000000604,
+          "visited": 738,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 49,
+          "exactMs": 1.8034999999999854,
+          "hnswMs": 1.3755999999998494,
+          "visited": 735,
+          "fallback": false,
+          "hits": 10
+        }
+      ]
+    },
+    {
+      "size": 5000,
+      "build": {
+        "ingestMs": 153.4078000000004,
+        "indexMs": 9978.086599999999,
+        "disk": {
+          "journalMode": "wal",
+          "databaseBytes": 8536064,
+          "walBytes": 8656152,
+          "shmBytes": 32768,
+          "totalBytes": 17224984
+        },
+        "checkpointBytes": 8536064
+      },
+      "cold": {
+        "openMs": 1.4948999999996886,
+        "firstRecallMs": 80.72980000000098,
+        "rebuildAdds": 0,
+        "eventScans": 1,
+        "eventRows": 5000,
+        "eventGets": 0,
+        "annReads": 1,
+        "vectorLogScans": 0,
+        "writes": 0
+      },
+      "exact": {
+        "p50Ms": 5.328949999999168,
+        "p95Ms": 7.202900000000227
+      },
+      "hnsw": {
+        "p50Ms": 2.7615500000010798,
+        "p95Ms": 4.27980000000025
+      },
+      "shortlist": 128,
+      "speedupP50": 1.9296952798236802,
+      "hits": 500,
+      "recallAt10": 1,
+      "exactCosines": 250000,
+      "hnswCosines": 20642,
+      "cosineSavedPct": 91.7432,
+      "fallbacks": 0,
+      "append": {
+        "ms": 56.64559999999983,
+        "adds": 10,
+        "disk": {
+          "journalMode": "wal",
+          "databaseBytes": 8536064,
+          "walBytes": 3155952,
+          "shmBytes": 32768,
+          "totalBytes": 11724784
+        }
+      },
+      "samples": [
+        {
+          "id": 0,
+          "exactMs": 13.498500000001513,
+          "hnswMs": 3.0380999999997584,
+          "visited": 414,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 1,
+          "exactMs": 4.8312000000005355,
+          "hnswMs": 2.6556000000000495,
+          "visited": 415,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 2,
+          "exactMs": 5.3078999999997905,
+          "hnswMs": 2.852100000000064,
+          "visited": 424,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 3,
+          "exactMs": 4.724799999999959,
+          "hnswMs": 2.592499999998836,
+          "visited": 428,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 4,
+          "exactMs": 4.772399999999834,
+          "hnswMs": 2.581000000000131,
+          "visited": 392,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 5,
+          "exactMs": 4.696400000000722,
+          "hnswMs": 2.48450000000048,
+          "visited": 407,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 6,
+          "exactMs": 4.6533999999992375,
+          "hnswMs": 2.578700000000026,
+          "visited": 398,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 7,
+          "exactMs": 4.420200000000477,
+          "hnswMs": 2.4526999999998225,
+          "visited": 391,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 8,
+          "exactMs": 5.369399999999587,
+          "hnswMs": 2.9174000000002707,
+          "visited": 409,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 9,
+          "exactMs": 5.088399999998728,
+          "hnswMs": 4.27980000000025,
+          "visited": 391,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 10,
+          "exactMs": 4.776499999999942,
+          "hnswMs": 2.696799999999712,
+          "visited": 436,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 11,
+          "exactMs": 4.756299999999101,
+          "hnswMs": 2.389900000000125,
+          "visited": 390,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 12,
+          "exactMs": 5.016700000000128,
+          "hnswMs": 2.7651000000005297,
+          "visited": 392,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 13,
+          "exactMs": 5.02139999999963,
+          "hnswMs": 2.5970999999990454,
+          "visited": 405,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 14,
+          "exactMs": 4.7643000000007305,
+          "hnswMs": 2.9742999999998574,
+          "visited": 419,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 15,
+          "exactMs": 4.6340000000000146,
+          "hnswMs": 2.3629000000000815,
+          "visited": 401,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 16,
+          "exactMs": 4.420199999998658,
+          "hnswMs": 2.576199999999517,
+          "visited": 409,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 17,
+          "exactMs": 4.403899999999339,
+          "hnswMs": 2.3127000000004045,
+          "visited": 406,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 18,
+          "exactMs": 5.149100000000544,
+          "hnswMs": 4.6983000000000175,
+          "visited": 426,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 19,
+          "exactMs": 5.394499999998516,
+          "hnswMs": 2.8497999999999593,
+          "visited": 442,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 20,
+          "exactMs": 5.022099999998318,
+          "hnswMs": 2.8510000000005675,
+          "visited": 420,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 21,
+          "exactMs": 5.40139999999883,
+          "hnswMs": 2.728900000000067,
+          "visited": 420,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 22,
+          "exactMs": 5.404099999999744,
+          "hnswMs": 2.7800999999999476,
+          "visited": 414,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 23,
+          "exactMs": 5.015300000000934,
+          "hnswMs": 2.5226000000002387,
+          "visited": 402,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 24,
+          "exactMs": 4.697899999999208,
+          "hnswMs": 2.6525999999994383,
+          "visited": 428,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 25,
+          "exactMs": 5.005100000000311,
+          "hnswMs": 2.632500000001528,
+          "visited": 409,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 26,
+          "exactMs": 5.014800000000832,
+          "hnswMs": 2.718700000001263,
+          "visited": 414,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 27,
+          "exactMs": 6.628600000000006,
+          "hnswMs": 2.696799999999712,
+          "visited": 406,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 28,
+          "exactMs": 4.904199999999037,
+          "hnswMs": 2.6921000000002095,
+          "visited": 394,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 29,
+          "exactMs": 5.290800000000672,
+          "hnswMs": 2.487299999998868,
+          "visited": 419,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 30,
+          "exactMs": 4.917400000000271,
+          "hnswMs": 2.7854000000006636,
+          "visited": 419,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 31,
+          "exactMs": 5.349999999998545,
+          "hnswMs": 3.091099999999642,
+          "visited": 403,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 32,
+          "exactMs": 5.42660000000069,
+          "hnswMs": 3.0340000000014697,
+          "visited": 432,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 33,
+          "exactMs": 7.202900000000227,
+          "hnswMs": 3.0200000000004366,
+          "visited": 421,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 34,
+          "exactMs": 7.191200000001118,
+          "hnswMs": 3.410200000000259,
+          "visited": 397,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 35,
+          "exactMs": 6.690199999999095,
+          "hnswMs": 3.1955999999991036,
+          "visited": 425,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 36,
+          "exactMs": 6.731200000000172,
+          "hnswMs": 4.990900000000693,
+          "visited": 398,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 37,
+          "exactMs": 6.963799999999537,
+          "hnswMs": 2.994199999999182,
+          "visited": 418,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 38,
+          "exactMs": 6.201399999999921,
+          "hnswMs": 2.5936000000001513,
+          "visited": 408,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 39,
+          "exactMs": 6.40650000000096,
+          "hnswMs": 2.5725000000002183,
+          "visited": 415,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 40,
+          "exactMs": 6.302300000001196,
+          "hnswMs": 2.7713999999996304,
+          "visited": 417,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 41,
+          "exactMs": 6.561299999999392,
+          "hnswMs": 2.7445999999999913,
+          "visited": 424,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 42,
+          "exactMs": 6.898200000001452,
+          "hnswMs": 3.0080999999991036,
+          "visited": 414,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 43,
+          "exactMs": 6.637399999999616,
+          "hnswMs": 2.75800000000163,
+          "visited": 415,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 44,
+          "exactMs": 6.69839999999931,
+          "hnswMs": 2.9575000000004366,
+          "visited": 403,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 45,
+          "exactMs": 8.406399999999849,
+          "hnswMs": 2.9039000000011583,
+          "visited": 417,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 46,
+          "exactMs": 6.5187000000005355,
+          "hnswMs": 2.863900000000285,
+          "visited": 431,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 47,
+          "exactMs": 6.674800000000687,
+          "hnswMs": 2.3443000000006577,
+          "visited": 405,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 48,
+          "exactMs": 6.577199999999721,
+          "hnswMs": 3.188400000000911,
+          "visited": 437,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 49,
+          "exactMs": 6.426400000000285,
+          "hnswMs": 2.8083000000005995,
+          "visited": 422,
+          "fallback": false,
+          "hits": 10
+        }
+      ]
+    },
+    {
+      "size": 10000,
+      "build": {
+        "ingestMs": 337.84840000000077,
+        "indexMs": 24737.703,
+        "disk": {
+          "journalMode": "wal",
+          "databaseBytes": 17092608,
+          "walBytes": 11457752,
+          "shmBytes": 32768,
+          "totalBytes": 28583128
+        },
+        "checkpointBytes": 17092608
+      },
+      "cold": {
+        "openMs": 1.4513999999981024,
+        "firstRecallMs": 192.6527999999962,
+        "rebuildAdds": 0,
+        "eventScans": 1,
+        "eventRows": 10000,
+        "eventGets": 0,
+        "annReads": 1,
+        "vectorLogScans": 0,
+        "writes": 0
+      },
+      "exact": {
+        "p50Ms": 10.744800000004034,
+        "p95Ms": 14.890100000004168
+      },
+      "hnsw": {
+        "p50Ms": 5.43185000000085,
+        "p95Ms": 8.571800000005169
+      },
+      "shortlist": 128,
+      "speedupP50": 1.9781105884739734,
+      "hits": 500,
+      "recallAt10": 1,
+      "exactCosines": 500000,
+      "hnswCosines": 33719,
+      "cosineSavedPct": 93.2562,
+      "fallbacks": 0,
+      "append": {
+        "ms": 123.73760000000038,
+        "adds": 10,
+        "disk": {
+          "journalMode": "wal",
+          "databaseBytes": 23126016,
+          "walBytes": 6200632,
+          "shmBytes": 32768,
+          "totalBytes": 29359416
+        }
+      },
+      "samples": [
+        {
+          "id": 0,
+          "exactMs": 11.501100000001315,
+          "hnswMs": 5.936800000003132,
+          "visited": 675,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 1,
+          "exactMs": 10.353499999997439,
+          "hnswMs": 5.389999999999418,
+          "visited": 669,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 2,
+          "exactMs": 15.56749999999738,
+          "hnswMs": 6.267400000004272,
+          "visited": 684,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 3,
+          "exactMs": 10.929199999998673,
+          "hnswMs": 5.534699999996519,
+          "visited": 664,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 4,
+          "exactMs": 15.279900000001362,
+          "hnswMs": 8.730900000002293,
+          "visited": 667,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 5,
+          "exactMs": 11.4033999999956,
+          "hnswMs": 5.572699999996985,
+          "visited": 666,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 6,
+          "exactMs": 10.633900000000722,
+          "hnswMs": 5.034899999998743,
+          "visited": 675,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 7,
+          "exactMs": 10.015999999995984,
+          "hnswMs": 4.85460000000603,
+          "visited": 668,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 8,
+          "exactMs": 10.04439999999886,
+          "hnswMs": 5.566899999997986,
+          "visited": 666,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 9,
+          "exactMs": 11.348700000002282,
+          "hnswMs": 5.673099999999977,
+          "visited": 669,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 10,
+          "exactMs": 14.890100000004168,
+          "hnswMs": 5.121500000001106,
+          "visited": 676,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 11,
+          "exactMs": 10.650500000003376,
+          "hnswMs": 4.613100000002305,
+          "visited": 675,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 12,
+          "exactMs": 11.57680000000255,
+          "hnswMs": 5.464399999997113,
+          "visited": 674,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 13,
+          "exactMs": 10.851000000002387,
+          "hnswMs": 5.712700000003679,
+          "visited": 661,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 14,
+          "exactMs": 10.741500000003725,
+          "hnswMs": 5.502300000000105,
+          "visited": 689,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 15,
+          "exactMs": 10.940499999996973,
+          "hnswMs": 5.444700000000012,
+          "visited": 676,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 16,
+          "exactMs": 12.62029999999504,
+          "hnswMs": 4.897799999998824,
+          "visited": 669,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 17,
+          "exactMs": 10.954899999996996,
+          "hnswMs": 5.419000000001688,
+          "visited": 667,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 18,
+          "exactMs": 10.775199999996403,
+          "hnswMs": 5.562599999997474,
+          "visited": 691,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 19,
+          "exactMs": 10.487900000000081,
+          "hnswMs": 5.006799999995565,
+          "visited": 685,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 20,
+          "exactMs": 10.771899999999732,
+          "hnswMs": 5.282200000001467,
+          "visited": 683,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 21,
+          "exactMs": 13.303200000002107,
+          "hnswMs": 5.239399999998568,
+          "visited": 668,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 22,
+          "exactMs": 10.49330000000191,
+          "hnswMs": 5.230999999999767,
+          "visited": 671,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 23,
+          "exactMs": 10.748100000004342,
+          "hnswMs": 5.1067000000039116,
+          "visited": 670,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 24,
+          "exactMs": 10.383200000003853,
+          "hnswMs": 4.655899999997928,
+          "visited": 675,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 25,
+          "exactMs": 9.79200000000128,
+          "hnswMs": 4.75279999999475,
+          "visited": 674,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 26,
+          "exactMs": 10.642899999998917,
+          "hnswMs": 6.007200000000012,
+          "visited": 675,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 27,
+          "exactMs": 12.709900000001653,
+          "hnswMs": 5.288200000002689,
+          "visited": 674,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 28,
+          "exactMs": 10.051400000003923,
+          "hnswMs": 5.713300000003073,
+          "visited": 660,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 29,
+          "exactMs": 11.979300000006333,
+          "hnswMs": 5.295400000002701,
+          "visited": 676,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 30,
+          "exactMs": 10.76929999999993,
+          "hnswMs": 5.3237999999983,
+          "visited": 672,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 31,
+          "exactMs": 10.548500000004424,
+          "hnswMs": 5.498800000001211,
+          "visited": 687,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 32,
+          "exactMs": 10.518700000000536,
+          "hnswMs": 5.5781000000060885,
+          "visited": 678,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 33,
+          "exactMs": 10.794200000003912,
+          "hnswMs": 8.571800000005169,
+          "visited": 669,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 34,
+          "exactMs": 10.308100000002014,
+          "hnswMs": 5.376600000003236,
+          "visited": 688,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 35,
+          "exactMs": 10.040200000003097,
+          "hnswMs": 4.400699999998324,
+          "visited": 673,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 36,
+          "exactMs": 10.145299999996496,
+          "hnswMs": 5.814400000002934,
+          "visited": 675,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 37,
+          "exactMs": 11.267500000001746,
+          "hnswMs": 4.7475999999951455,
+          "visited": 678,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 38,
+          "exactMs": 10.472500000003492,
+          "hnswMs": 5.577100000002247,
+          "visited": 668,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 39,
+          "exactMs": 9.730999999999767,
+          "hnswMs": 7.388800000000629,
+          "visited": 673,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 40,
+          "exactMs": 10.738399999994726,
+          "hnswMs": 5.879100000005565,
+          "visited": 669,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 41,
+          "exactMs": 10.415799999995215,
+          "hnswMs": 5.400699999998324,
+          "visited": 666,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 42,
+          "exactMs": 11.061900000000605,
+          "hnswMs": 5.667699999998149,
+          "visited": 673,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 43,
+          "exactMs": 10.828699999998207,
+          "hnswMs": 5.767100000004575,
+          "visited": 661,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 44,
+          "exactMs": 11.235899999999674,
+          "hnswMs": 8.983199999995122,
+          "visited": 687,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 45,
+          "exactMs": 10.277900000000955,
+          "hnswMs": 5.333900000005087,
+          "visited": 678,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 46,
+          "exactMs": 10.687799999999697,
+          "hnswMs": 5.300199999997858,
+          "visited": 686,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 47,
+          "exactMs": 10.555400000004738,
+          "hnswMs": 4.915500000002794,
+          "visited": 682,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 48,
+          "exactMs": 10.80109999999695,
+          "hnswMs": 5.539299999996729,
+          "visited": 690,
+          "fallback": false,
+          "hits": 10
+        },
+        {
+          "id": 49,
+          "exactMs": 10.031299999995099,
+          "hnswMs": 5.079300000004878,
+          "visited": 674,
+          "fallback": false,
+          "hits": 10
+        }
+      ]
+    }
+  ],
+  "trackB": {
+    "events": 5000,
+    "chains": 20,
+    "chainLength": 5,
+    "revisedChains": 10,
+    "revisions": 2,
+    "repeats": 15,
+    "procedures": 100,
+    "branches": {
+      "saved-v1": {
+        "version": 1,
+        "stale": 0
+      },
+      "saved-v2": {
+        "version": 2,
+        "stale": 50
+      },
+      "main": {
+        "version": 3,
+        "stale": 50
+      }
+    },
+    "warm": {
+      "ms": 24.617899999997462,
+      "result": {
+        "annVectors": 0,
+        "keyAnnVectors": 0,
+        "statsCached": true,
+        "procedureGraphCached": true
+      }
+    },
+    "storage": {
+      "uncached": {
+        "disk": {
+          "journalMode": "wal",
+          "databaseBytes": 4177920,
+          "walBytes": 4210672,
+          "shmBytes": 32768,
+          "totalBytes": 8421360
+        },
+        "checkpointBytes": 4296704,
+        "eventScans": 30,
+        "eventRows": 150000
+      },
+      "persisted": {
+        "disk": {
+          "journalMode": "wal",
+          "databaseBytes": 4296704,
+          "walBytes": 103032,
+          "shmBytes": 32768,
+          "totalBytes": 4432504
+        },
+        "checkpointBytes": 4378624,
+        "eventScans": 0,
+        "eventRows": 0
+      }
+    },
+    "metrics": {
+      "stats": {
+        "uncached": {
+          "p50Ms": 18.65119999999297,
+          "p95Ms": 29.783699999999953
+        },
+        "persisted": {
+          "p50Ms": 0.09549999999580905,
+          "p95Ms": 0.23040000000037253
+        },
+        "speedupP50": 195.30052356870644
+      },
+      "listStaleProcedures": {
+        "uncached": {
+          "p50Ms": 13.57549999999901,
+          "p95Ms": 22.184699999997974
+        },
+        "persisted": {
+          "p50Ms": 0.4180999999953201,
+          "p95Ms": 0.4482999999963795
+        },
+        "speedupP50": 32.4695049034943
+      },
+      "openAndBoth": {
+        "uncached": {
+          "p50Ms": 35.714700000004086,
+          "p95Ms": 43.73120000000199
+        },
+        "persisted": {
+          "p50Ms": 1.739000000001397,
+          "p95Ms": 2.803299999992305
+        },
+        "speedupP50": 20.53749281194675
+      }
+    },
+    "samples": {
+      "uncached": [
+        {
+          "openMs": 1.0253000000011525,
+          "listStaleProcedures": 14.606700000003912,
+          "stats": 20.082699999999022,
+          "openAndBoth": 35.714700000004086,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 1.4008000000030734,
+          "stats": 29.783699999999953,
+          "listStaleProcedures": 12.546699999998964,
+          "openAndBoth": 43.73120000000199,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 1.1344000000026426,
+          "listStaleProcedures": 13.606699999996636,
+          "stats": 18.65119999999297,
+          "openAndBoth": 33.39229999999225,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 1.5476000000053318,
+          "stats": 27.374799999997776,
+          "listStaleProcedures": 12.470000000001164,
+          "openAndBoth": 41.39240000000427,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 0.8459000000002561,
+          "listStaleProcedures": 13.57549999999901,
+          "stats": 17.10960000000341,
+          "openAndBoth": 31.531000000002678,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 1.2756999999983236,
+          "stats": 26.802199999998265,
+          "listStaleProcedures": 13.101999999998952,
+          "openAndBoth": 41.17989999999554,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 0.8591000000014901,
+          "listStaleProcedures": 13.873099999997066,
+          "stats": 17.725500000000466,
+          "openAndBoth": 32.45769999999902,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 1.6027000000030966,
+          "stats": 18.567800000004354,
+          "listStaleProcedures": 22.184699999997974,
+          "openAndBoth": 42.355200000005425,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 1.1322000000000116,
+          "listStaleProcedures": 13.563399999999092,
+          "stats": 17.02100000000064,
+          "openAndBoth": 31.716599999999744,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 1.4763999999995576,
+          "stats": 20.049400000003516,
+          "listStaleProcedures": 21.73189999999886,
+          "openAndBoth": 43.25770000000193,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 0.8070000000006985,
+          "listStaleProcedures": 13.495800000004238,
+          "stats": 16.970800000002782,
+          "openAndBoth": 31.27360000000772,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 1.38470000000234,
+          "stats": 19.23399999999674,
+          "listStaleProcedures": 19.87220000000525,
+          "openAndBoth": 40.49090000000433,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 0.9791000000041095,
+          "listStaleProcedures": 13.437700000002224,
+          "stats": 18.45889999999781,
+          "openAndBoth": 32.875700000004144,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 1.728399999999965,
+          "stats": 18.812700000002224,
+          "listStaleProcedures": 13.349900000001071,
+          "openAndBoth": 33.89100000000326,
+          "eventScans": 2,
+          "eventRows": 10000
+        },
+        {
+          "openMs": 0.9856999999974505,
+          "listStaleProcedures": 21.59429999999702,
+          "stats": 17.68130000000383,
+          "openAndBoth": 40.2612999999983,
+          "eventScans": 2,
+          "eventRows": 10000
+        }
+      ],
+      "persisted": [
+        {
+          "openMs": 1.039199999999255,
+          "listStaleProcedures": 0.4192999999941094,
+          "stats": 0.08370000000286382,
+          "openAndBoth": 1.5421999999962281,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 1.247400000000198,
+          "stats": 0.20790000000124564,
+          "listStaleProcedures": 0.4180999999953201,
+          "openAndBoth": 1.8733999999967637,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 1.2273999999961234,
+          "listStaleProcedures": 0.4482999999963795,
+          "stats": 0.09549999999580905,
+          "openAndBoth": 1.771199999988312,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 1.2858000000051106,
+          "stats": 0.18260000000009313,
+          "listStaleProcedures": 0.3856000000014319,
+          "openAndBoth": 1.8540000000066357,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 0.8582999999998719,
+          "listStaleProcedures": 0.4069000000017695,
+          "stats": 0.07960000000457512,
+          "openAndBoth": 1.3448000000062166,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 1.243799999996554,
+          "stats": 0.1636999999973341,
+          "listStaleProcedures": 0.39910000000236323,
+          "openAndBoth": 1.8065999999962514,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 0.9087999999974272,
+          "listStaleProcedures": 0.4342000000033295,
+          "stats": 0.08249999999679858,
+          "openAndBoth": 1.4254999999975553,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 1.24210000000312,
+          "stats": 0.15249999999650754,
+          "listStaleProcedures": 0.3444000000017695,
+          "openAndBoth": 1.739000000001397,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 1.1368000000002212,
+          "listStaleProcedures": 0.41999999999825377,
+          "stats": 0.0834000000031665,
+          "openAndBoth": 1.6402000000016415,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 1.2969000000011874,
+          "stats": 0.23040000000037253,
+          "listStaleProcedures": 0.4066000000020722,
+          "openAndBoth": 1.9339000000036322,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 1.0023000000001048,
+          "listStaleProcedures": 0.41859999999724096,
+          "stats": 0.08550000000104774,
+          "openAndBoth": 1.5063999999983935,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 2.2440999999962514,
+          "stats": 0.165499999995518,
+          "listStaleProcedures": 0.3937000000005355,
+          "openAndBoth": 2.803299999992305,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 1.1843000000008033,
+          "listStaleProcedures": 0.42269999999552965,
+          "stats": 0.07310000000143191,
+          "openAndBoth": 1.6800999999977648,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 1.3995999999970081,
+          "stats": 0.16780000000289874,
+          "listStaleProcedures": 0.37079999999696156,
+          "openAndBoth": 1.9381999999968684,
+          "eventScans": 0,
+          "eventRows": 0
+        },
+        {
+          "openMs": 0.9887999999991735,
+          "listStaleProcedures": 0.4415999999982887,
+          "stats": 0.08819999999832362,
+          "openAndBoth": 1.5185999999957858,
+          "eventScans": 0,
+          "eventRows": 0
+        }
+      ]
+    }
+  }
+}

@@ -79,7 +79,7 @@ export function checkpoint(path) {
     };
 }
 
-export function hostedClient({key, db, run, concurrency, signal, fetcher = fetch, backoffMs = 1000}) {
+export function hostedClient({key, db, run, concurrency, signal, fetcher = fetch, backoffMs = 1000, readerRetryCap = 4096}) {
     let available = concurrency;
     const waiting = [];
     async function request(phase, route, payload) {
@@ -109,7 +109,7 @@ export function hostedClient({key, db, run, concurrency, signal, fetcher = fetch
                         return phase === 'observer' ? {...result, observerUsage: usage} : result;
                     }
                     if (body.max_completion_tokens) body.max_completion_tokens =
-                        Math.min(phase === 'observer' ? 8192 : 4096, payload.max_completion_tokens * (attempt + 2));
+                        Math.min(phase === 'observer' ? 8192 : readerRetryCap, payload.max_completion_tokens * (attempt + 2));
                 } else if (response) {
                     if (response.status !== 429 && response.status < 500) {
                         throw new Error(body.model + ' HTTP ' + response.status + ': ' + await response.text());

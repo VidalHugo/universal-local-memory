@@ -5,6 +5,7 @@ import {assessNearMissAbstention, ordinalAnchors} from './abstention.mjs';
 import {bytes} from './retrieval.mjs';
 import {passageSpans, textFeatures} from './text.mjs';
 import {count} from './model.mjs';
+import {analyzeQuerySignals, buildEvidenceLedger, renderLedger} from './ledger.mjs';
 
 const iso = stamp => new Date(stamp).toISOString().slice(0, 10);
 const layers = ['memoryUnits', 'procedures', 'relations', 'historicalStates', 'l1Episodes', 'l0Profiles'];
@@ -12,9 +13,7 @@ const lowSurrogate = /[\uDC00-\uDFFF]/u;
 const ledgerCap = limits => Math.min(480, Math.max(120, Math.floor((limits.tokens ?? 4000) * 0.12)));
 
 // Only delivered rows contribute to either the decision or the reader's totals.
-// Loading the ledger lazily keeps the tokenizer off the unbudgeted Fast path.
 export async function groundRecall(pack, {query, state, plan, options, referenceTime, limits}) {
-    const {buildEvidenceLedger, renderLedger} = await import('./ledger.mjs');
     if (options.kinds) {
         const raw = Object.fromEntries(pack.l2Evidence.map(row => [row.sourceId, row.sourceIds]));
         pack.provenance = {...raw, ...pack.provenance};
@@ -157,7 +156,7 @@ export async function renderRoleContext(pack, {state, primary, primaryIds, neigh
     if (!threshold) throw new RangeError('assistantThresholdTokens must be positive');
     const hyper = options.layers === 'hyper';
     if (!signals && (options.l1ZoomIn || options.l1DenseRanking || options.assistantFullReveal || options.evidenceLedger)) {
-        signals = (await import('./ledger.mjs')).analyzeQuerySignals(query, {plan, referenceTime});
+        signals = analyzeQuerySignals(query, {plan, referenceTime});
     }
     if (reranker && options.l1DenseRanking) rankTrace.rerankBatches ??= [];
     const timeline = await rankTimeline({summaries: hyper ? summaries : [], state, clock, limits,

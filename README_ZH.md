@@ -13,15 +13,15 @@
   <a href="https://github.com/VidalHugo/universal-local-memory/actions/workflows/test.yml"><img alt="CI" src="https://github.com/VidalHugo/universal-local-memory/actions/workflows/test.yml/badge.svg" /></a>
   <img alt="Node >= 24" src="https://img.shields.io/badge/node-%3E%3D24-339933?logo=node.js&logoColor=white" />
   <img alt="零运行时外部依赖" src="https://img.shields.io/badge/dependencies-0-brightgreen" />
-  <img alt="测试 180/180" src="https://img.shields.io/badge/tests-180%2F180%20passing-brightgreen" />
-  <img alt="行覆盖率 98.9%" src="https://img.shields.io/badge/coverage-98.9%25-brightgreen" />
+  <img alt="测试 287/287" src="https://img.shields.io/badge/tests-287%2F287%20passing-brightgreen" />
+  <img alt="行覆盖率 99.22%" src="https://img.shields.io/badge/coverage-99.22%25-brightgreen" />
   <img alt="TypeScript Strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" />
   <img alt="10 工具 MCP" src="https://img.shields.io/badge/MCP-10%20tools-6B4FBB" />
   <img alt="MIT 许可证" src="https://img.shields.io/badge/license-MIT-blue" />
 </p>
 
 <p>
-  LongMemEval-S（500 题官方裁判）：<code>gpt-4o</code> <strong>85.00% Overall / 87.02% Macro</strong> ·
+  Stage 6 · LongMemEval-S（500 题官方裁判） · <code>gpt-4o</code> <strong>85.00% Overall / 87.02% Macro</strong> ·
   <code>gpt-5-mini</code> <strong>93.40% Overall / 94.36% Macro</strong> ·
   <strong>零写入 LLM 成本</strong>即达 <strong>90.00% Overall / 92.12% Macro</strong>
 </p>
@@ -41,7 +41,7 @@
 **ULM (`universal-local-memory`) 用一套轻量纯净的引擎一次性打破这三难困境：**
 
 - **彻底本地优先、零运行时外部依赖（`dependencies: {}`）**：直接运行于 Node.js 24 内置 **SQLite WAL**、浏览器 **IndexedDB** 或 **内存存储**——免 Docker、免独立数据库、npm 生产依赖为 0。
-- **四档渐进预设，丰俭由人**：从零写入 LLM 成本的 **`fast`** / **`fast-v2`**（`gpt-5-mini` 下 **90.00% Overall / 92.12% Macro**）起步，按需平滑升级到 **`sota`**（双时间知识图谱 + 五路 PPR + `reflect()`）或 **`hyper`**（按会话分组的 L1 编年体观察 + L2 原文缩放 + GPU 重排，`gpt-4o` **85.00%**，`gpt-5-mini` **93.40% / 94.36% Macro**）。
+- **六种预设**。用 `fast`、`fast-v2`、`fast-v3` 写入时无需调用大模型。`sota` 启用完整图谱流程，`hyper` 和 `hyper-v2` 结合会话观察与原文。Fast-V3 和 Hyper-V2 增加了带引用的证据账本和近似匹配拒答判断。
 - **严格逐字 L2 原文溯源**：每一条观察、摘要、画像、事实边、反思结论与程序经验都绑定不可变 L2 `sourceIds[]`，随时调用 `expand(sourceIds)` 回查逐字原文。
 - **Git 级分支、双时间时钟与逐事件 ACL**：原生支持 `fork({branch, from, atSeq})` / `diff()`、双时间查询（`asOf` 事实有效时间 vs `knownAt` 系统获知时间）、逐事件读者权限（`visibility`）以及 `invalidate(sourceId)` 墓碑全层同步撤销。
 - **程序性记忆与依赖失效局部修复**：从成功与失败轨迹蒸馏可复用策略与避坑护栏，结合 `recordFeedback()` 贝叶斯效用排序；当依赖的底层事实或规则变更时，自动沿依赖图传递标记 `stale`（支持多版本规则共存），并通过 `repairStaleProcedures()` 以最小预算局部修复。
@@ -129,23 +129,23 @@ flowchart TD
 git clone https://github.com/VidalHugo/universal-local-memory.git
 cd universal-local-memory
 npm ci
-npm test   # 180/180 测试全通过（InMemory、SQLite、IndexedDB、MCP、HTTP、CLI、tsc --strict）
+npm test   # 包含 SQLite、IndexedDB、MCP、HTTP、CLI 和严格 TypeScript 测试
 ```
 
 打包并安装到其他项目：
 
 ```bash
 npm pack
-npm install /path/to/universal-local-memory-0.4.0.tgz
+npm install /path/to/universal-local-memory-1.0.0.tgz
 ```
 
-### 1. JS / TypeScript SDK —— 零写入 LLM 的 `fast-v2` 预设
+### 1. JS / TypeScript SDK 使用 `fast-v3`
 
 ```ts
 import {createMemory, type RecallPack} from 'universal-local-memory/node';
 
 const {engine, close} = await createMemory({
-  preset: 'fast-v2',
+  preset: 'fast-v3',
   db: 'agent-memory.sqlite',
 });
 
@@ -164,7 +164,7 @@ try {
     referenceTime: '2026-12-03T12:00:00Z',
   });
 
-  console.log(pack.contextText);
+  console.log(pack.contextText, pack.ledger?.sourceIds, pack.trace.ledger);
   // 随时按 sourceIds 回查不可变逐字 L2 原文：
   const originals = await engine.expand(pack.l2Evidence.map(e => e.sourceId));
   console.log(originals[0].text);
@@ -173,13 +173,13 @@ try {
 }
 ```
 
-### 2. JS / TypeScript SDK —— 双层 `hyper` 预设（L1 观察 + L2 原文缩放）
+### 2. JS / TypeScript SDK 使用 `hyper-v2`
 
 ```ts
 import {createMemory} from 'universal-local-memory/node';
 
 const {engine, close} = await createMemory({
-  preset: 'hyper',
+  preset: 'hyper-v2',
   db: 'agent-memory.sqlite',
   cacheDb: 'observer-cache.sqlite',
   observer: {
@@ -192,7 +192,7 @@ const {engine, close} = await createMemory({
 });
 
 try {
-  await engine.observeSessions();
+  await engine.observeSessions({structured: true, preserveListSummary: true});
   while (await engine.indexPending({batchSize: 96})) {}
   await engine.warmIndexes();
   const pack = await engine.recall('按时间顺序总结账单系统的所有变更。', {budgetTokens: 16000});
@@ -214,7 +214,11 @@ try {
 
 通过 stdio 暴露 10 个带严格 Schema 校验与宿主权限绑定的 MCP 工具：`memory_ingest`、`memory_recall`、`memory_expand`、`memory_reflect`、`memory_consolidate`、`memory_invalidate`、`memory_feedback`、`memory_branch`、`memory_timeline`、`memory_stats`。
 
-即贴即用配置：
+调用 `memory_consolidate` 时传入 `{"mode":"warm"}` 可预热索引，传入 `{"mode":"observe","structured":true,"preserveListSummary":true}` 可生成结构化观察。HTTP 对应 `POST /v1/warm` 和 `POST /v1/observe`，请求体省略 `mode`。命名空间和读者身份由宿主指定。
+
+`memory_recall` 和 `POST /v1/recall` 用 `memoryPreset` 选择召回策略（`fast-v2`、`fast-v3`、`hyper`、`hyper-v2`），用 `preset` 选择预算（`compact`、`balanced`、`deep`）。可单独设置 `evidenceLedger`、`l1ZoomIn`、`l1DenseRanking`、`assistantFullReveal`、`bridgeExpansion`、`calibratedAbstention`、`proceduralFraming` 和 `ann`。
+
+客户端配置见以下示例。
 - [Claude Code (`examples/mcp/claude-code.json`)](examples/mcp/claude-code.json)
 - [Codex (`examples/mcp/codex.toml`)](examples/mcp/codex.toml)
 - [Cursor (`examples/mcp/cursor.json`)](examples/mcp/cursor.json)
@@ -224,7 +228,8 @@ try {
 
 ```bash
 ulm ingest --db memory.sqlite --session sprint-1 --speaker alice --text "部署密钥存放在 Vault 中。"
-ulm recall "部署密钥在哪里？" --db memory.sqlite --budget-tokens 2000
+ulm recall "部署密钥在哪里？" --db memory.sqlite --preset fast-v3 --budget-tokens 2000
+ulm warm --db memory.sqlite --branch main --json
 ulm reflect "sprint-1 发生了哪些变更？" --db memory.sqlite --json
 ulm branch fork --db memory.sqlite --name experiment --from main
 ulm timeline --db memory.sqlite --limit 20
@@ -258,6 +263,10 @@ print(request("recall", {"query": "我的门禁卡在哪？"})["l2Evidence"][0][
 
 ---
 
+## v1 本地基准与 Stage 7
+
+运行 `npm run bench:hard` 和 `npm run bench:scale` 生成[中英文合成难例报告](bench/results/v1-hard-archetypes.json)和 [SQLite 规模报告](bench/results/v1-scale-ann.json)。运行 `npm run bench:stage7:preflight` 可离线检查 500 题评测的准备情况。详见[评测说明](bench/README.md)。
+
 ## 诚实局限与下一步路线
 
 - **本地 7B 小阅读器尚未吃满检索上限**：例如 Stage 4 程序性实测中引擎 15/15 命中正确方案（13/15 排首位），但本地 7B 阅读器过于保守弃答 11 次；搭配强阅读器后检索上限才能充分释放。
@@ -275,7 +284,7 @@ print(request("recall", {"query": "我的门禁卡在哪？"})["l2Evidence"][0][
   title   = {Universal Local-First Memory Engine (ULM)},
   author  = {Universal Local-First Memory Engine Contributors},
   year    = {2026},
-  version = {0.4.0},
+  version = {1.0.0},
   url     = {https://github.com/VidalHugo/universal-local-memory},
   license = {MIT}
 }

@@ -30,9 +30,11 @@ const relation = record({...derived, ...validity, subjectId: text, predicate: te
 relation.anyOf = [{properties: {objectId: text}, required: ['objectId']}, {properties: {objectText: text}, required: ['objectText']}];
 const scalar = {anyOf: [{type: 'string'}, {type: 'number'}, {type: 'boolean'}, {type: 'null'}]};
 const context = {type: 'object', additionalProperties: scalar};
-const history = {branch: text, asOf: time, knownAt: time, history: {type: 'boolean'}};
-const observationOptions = {branch: text, asOf: time, knownAt: time, sessionId: text, concurrency: count,
-    maxInputTokens: count, assistantTokens: count, maxTokens: count};
+const view = {branch: text, asOf: time, knownAt: time};
+const history = {...view, history: bool};
+const inspection = {...view, persistCache: bool};
+const observationOptions = {...view, sessionId: text, concurrency: count,
+    maxInputTokens: count, assistantTokens: count, maxTokens: count, structured: bool, preserveListSummary: bool};
 const temporal = {type: 'object', additionalProperties: false, required: [], properties: {
     from: time, to: time, fromSeq: count, toSeq: count, sessionId: text,
     order: {enum: ['asc', 'desc']}, history: {type: 'boolean'}
@@ -41,9 +43,11 @@ const tool = (name, description, properties, required = []) => ({
     name: 'memory_' + name, description, inputSchema: record(properties, required)
 });
 const recallOptions = {...history, query: {type: 'string'}, budget: count, budgetBytes: count, budgetTokens: count,
-    preset: {enum: ['compact','balanced','deep']}, memoryPreset: {enum: ['fast-v2', 'hyper']},
+    preset: {enum: ['compact','balanced','deep']}, memoryPreset: {enum: ['fast-v2', 'fast-v3', 'hyper', 'hyper-v2']},
     expandNeighbors: {enum: [0,1]}, hop2: {type: 'boolean'},
     roleAwarePacking: bool, sessionDiversity: bool, adaptiveDepth: bool, temporalHeaders: bool,
+    evidenceLedger: bool, l1ZoomIn: bool, l1DenseRanking: bool, assistantFullReveal: bool,
+    bridgeExpansion: bool, calibratedAbstention: bool, proceduralFraming: bool, ann: bool,
     layers: {enum: ['hyper']}, assistantThresholdTokens: count, l1BudgetRatio: score,
     sessionSeats: count, maxSessions: count, rerank: bool,
     limit: count, temporal: {anyOf: [temporal, {enum: [false]}]}, queryTime: time, referenceTime: time,
@@ -59,8 +63,8 @@ export const tools = [
         recallOptions, ['query']),
     tool('expand', 'Open full original events by source ID in the selected branch.',
         {...history, sourceIds: arrayOf(text)}, ['sourceIds']),
-    tool('consolidate', 'Store derived records, consolidate windows or observe sessions with L2 citations.',
-        {branch: text, mode: {enum: ['fast', 'full', 'observe']}, level: {enum: ['cells', 'profiles', 'graph']}, maxWindows: count,
+    tool('consolidate', 'Store derived records, consolidate windows, observe sessions or warm indexes for a scoped view.',
+        {mode: {enum: ['fast', 'full', 'observe', 'warm']}, level: {enum: ['cells', 'profiles', 'graph']}, maxWindows: count,
             ...observationOptions,
             units: arrayOf(unit), summaries: arrayOf(summary), closures: arrayOf(record({id: text, by: text, ingestedAt: time}, ['id', 'by'])),
             entities: arrayOf(entity), relations: arrayOf(relation)}),
@@ -76,7 +80,7 @@ export const tools = [
     tool('timeline', 'Read scoped original events and state transitions within a time range.',
         {...history, from: time, to: time, sessionId: text, order: {enum: ['asc', 'desc']}, limit: count, includeProcedural: bool}),
     tool('stats', 'Inspect scoped events, units, summaries, graph counts and pending work.',
-        {branch: text, asOf: time, knownAt: time})
+        inspection)
 ];
 
 const branchFork = {anyOf: [record({branch: text, from: text, atSeq: count}, ['branch']),
@@ -96,11 +100,17 @@ trajectoryRequest.anyOf = trajectory.anyOf;
 export const schemas = Object.fromEntries(tools.map(tool => [tool.name, tool.inputSchema]));
 Object.assign(schemas, {
     observe: record(observationOptions),
+    warm: record(view),
     fork: branchFork, diff: branchDiff, trajectories: oneOfTypes(trajectoryRequest,
         record({trajectory, branch: text, consolidate: bool, mode: {enum: ['fast', 'full']}}, ['trajectory'])),
-    stale: record({branch: text, asOf: time, knownAt: time}),
+    stale: record(inspection),
     repair: record({branch: text, mode: {enum: ['fast', 'full']}, maxRepairs: count})
 });
+// Never silently discard a write payload on a warm-only request.
+schemas.memory_consolidate.anyOf = [
+    {properties: {mode: {enum: ['fast', 'full', 'observe']}}},
+    record({...view, mode: {enum: ['warm']}}, ['mode'])
+];
 schemas.memory_branch.anyOf = [
     {properties: {action: {enum: ['fork']}}, required: ['branch']},
     {properties: {action: {enum: ['diff']}}, required: ['right']}
@@ -142,12 +152,14 @@ export class TrajectoryConsolidationError extends Error {
 
 export function createActions(engine, {namespace = 'default', principal = null, branch = 'main'} = {}) {
     const scope = {namespace, principal};
+    const warm = args => engine.warmIndexes({branch, ...args, ...scope});
     return {
         memory_ingest: async args => ({event: await engine.ingest(args, {branch: args.branch ?? branch, ...scope})}),
         memory_recall: ({query, ...options}) => engine.recall(query, {branch, ...options, ...scope}),
         memory_reflect: ({query, ...options}) => engine.reflect(query, {branch, ...options, ...scope}),
         memory_expand: async ({sourceIds, ...options}) => ({events: await engine.expand(sourceIds, {branch, ...options, ...scope})}),
-        memory_consolidate: args => engine.consolidate({branch, ...args, ...scope}),
+        memory_consolidate: ({mode, ...args}) => mode === 'warm' ? warm(args) : engine.consolidate({branch, mode, ...args, ...scope}),
+        warm,
         observe: args => engine.observeSessions({branch, ...args, ...scope}),
         memory_feedback: ({memoryIds, ...args}) => engine.recordFeedback(memoryIds, {branch, ...args, ...scope}),
         memory_invalidate: ({sourceId, ...args}) => engine.invalidate(sourceId, {branch, ...args, ...scope}),

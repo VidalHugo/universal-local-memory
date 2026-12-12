@@ -1,5 +1,41 @@
 # Universal Local-First Memory 评测
 
+## v1 离线实测
+
+在仓库根目录用 Node 24 或更高版本运行。两条命令只使用本地资源，分别覆盖各自的 v1 报告。
+
+```powershell
+node bench/v1-scale-ann.mjs
+node bench/v1-hard-archetypes.mjs
+```
+
+- [SQLite 原始样本](results/v1-scale-ann.json)包含 1,500、5,000 和 10,000 个 384 维聚类向量。每档先预热，再交替执行 50 对精确和 HNSW 召回。精确结果逐题与全量 Int8 余弦排序核对。延迟覆盖整个 `engine.recall()`。另测关闭重开后首次召回和追加 10 条记录的耗时。
+- 冷启动对照先复制关闭后的数据库，只对副本运行 `warmIndexes()`。每组重开引擎和 SQLite 15 次，逐次比对统计、过期流程和事件读取次数。操作系统页缓存保持启用。零事件扫描只适用于命中缓存的统计和过期流程读取。重开向量图需要反序列化，首次召回还会读取事件。
+- [中英文难例原始记录](results/v1-hard-archetypes.json)包含 52 组自编历史、预期值和各预设的结果。每次限 900 token 和 4,500 字节。Hyper 两档用本地摘录器生成带引用的观察。表中分别给出证据送达、结构化账本精确匹配、拒答、预算和时延。旧预设缺少账本时记为 `null`。这些指标衡量检索和数据处理，问答成绩由公开评测另行计算。
+
+## Stage 7 公开评测
+
+离线预检无需密钥。它运行两种预设的本地样例，检查请求缓存和费用分摊，并列出缺少的文件。`inputsReady: false` 表示仍缺正式评测资源。若已提供官方脚本或题集，SHA-256 不匹配会直接失败。
+
+```powershell
+node bench/stage7-public-hyper-v2.mjs --preflight --readers gpt-5-mini,gpt-4o
+powershell -NoProfile -ExecutionPolicy Bypass -File ./bench/stage7-public.ps1 -Preflight
+```
+
+1. 用 `node bench/download.mjs longmemeval` 获取固定版本 LongMemEval-S。正式运行要求 500 个不同题号。
+2. 将 [固定提交的官方评测脚本](https://github.com/xiaowu0162/LongMemEval/tree/9e0b455f4ef0e2ab8f2e582289761153549043fc/src/evaluation) `evaluate_qa.py` 和 `print_qa_metrics.py` 原样放进 `.cache/bench/stage5-public/` 或用 `--official-dir` 指定路径。用 `--python` 指定装好官方依赖的 Python。条件齐全时预检会通过本地模拟响应测试官方评分程序。
+3. 默认只读 Stage 5 的 `text-embedding-3-small.sqlite`。缺少它时，`--build-vectors` 可在 Stage 7 单独生成向量，正式运行会产生嵌入费用。`--gpu-rerank` 使用现有 CUDA 环境和固定的 Qwen3-Reranker-0.6B 权重。预检会检查资源并模拟适配器，不启动 GPU 服务。
+4. 以下命令用 `OPENAI_API_KEY` 调用收费接口。为便于同预算比较，可对两条轨道显式传相同的 `--budget-tokens`。默认 Fast-V3 为 4,000，Hyper-V2 为 12,000。`--reasoning-effort` 仅作用于 GPT-5 mini。
+
+```powershell
+node bench/stage7-public-hyper-v2.mjs --track fast-v3 --readers gpt-5-mini,gpt-4o --reasoning-effort medium
+node bench/stage7-public-hyper-v2.mjs --track hyper-v2 --readers gpt-5-mini,gpt-4o --reasoning-effort high --gpu-rerank
+```
+
+沿用 Stage 6 的全会话协议。问题时间用作相对日期的基准，提问后的会话也可参与检索。报告记录包含未来会话和实际送达未来来源的题数。该协议不检验严格时间截断下的表现。
+
+断点缓存位于 `.cache/bench/stage7-public/`，输出位于 `bench/results/stage7-public-*`。每份报告包含预测、判分和上下文哈希，费用按有用量记录的响应累计，含有偿重试。默认采用 Stage 6 估算单价，支持 `--prices-json` 按模型 ID 配置每百万 token 的 `input`、`cached` 和 `output` 美元单价。合并多阅读器费用时，将各自的 `readerAndJudgeUSD` 求和，再加一次 `sharedRetrievalUSD`。未计入先前生成缓存和本地硬件成本。
+
 ## Stage 5 同机横评
 
 Fast、Full SOTA 和 Raw-RAG 使用 Stage 3 冻结题集、同一组模型摘要、上下文上限 2,000 个 o200k_base token。LoCoMo 的 987 题全部检索，分层选出的 225 题交给阅读器。LongMemEval-S 评 140 题，中文跨事件与改写各 4 题。共 1,135 次检索、373 次问答。评分用 qwen2.5:7b 回答、gemma3:4b 裁判，嵌入用 qwen3-embedding:0.6b，Ollama 版本为 0.40.5。[本地榜单和逐题记录](results/stage5-final-leaderboard.json) · [架构能力矩阵与一手来源](oss-capabilities.md)

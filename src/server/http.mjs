@@ -9,6 +9,7 @@ const routes = new Map([
         .map(name => ['/v1/' + name, ['POST', 'memory_' + name]]),
     ['/v1/trajectories', ['POST', 'trajectories']],
     ['/v1/observe', ['POST', 'observe']],
+    ['/v1/warm', ['POST', 'warm']],
     ['/v1/procedures/stale', ['GET', 'stale']],
     ['/v1/procedures/repair', ['POST', 'repair']],
     ['/v1/branch/fork', ['POST', 'fork']],

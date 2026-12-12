@@ -6,7 +6,7 @@ import {emptyUsage} from './models.mjs';
 
 const ledger = () => ({...emptyUsage(), items: 0, reusedItems: 0, embeddedItems: 0});
 
-export async function openEmbeddings(models, path, batchSize) {
+export async function openEmbeddings(models, path, batchSize, {countRows = true} = {}) {
     if (path !== ':memory:') await mkdir(dirname(path), {recursive: true});
     const db = new DatabaseSync(path);
     db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; ' +
@@ -17,7 +17,7 @@ export async function openEmbeddings(models, path, batchSize) {
     const id = 'bench/openai/' + sha256(JSON.stringify(models.metadata.embed));
     let memo = new Map();
     return {
-        id, usage, initialRows: db.prepare('SELECT count(*) AS n FROM embeddings').get().n,
+        id, usage, initialRows: countRows ? db.prepare('SELECT count(*) AS n FROM embeddings').get().n : undefined,
         beginScope() { memo = new Map(); },
         async vectors(texts, phase) {
             const total = usage[phase];

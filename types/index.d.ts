@@ -48,15 +48,18 @@ export interface ProcedureFields {
     outcome?: Outcome; strategy?: string | string[] | JsonObject; steps?: string[]; antiPattern?: string;
     dependsOn?: Dependency[]; verificationChecks?: string[]; retryOf?: string; repairOf?: string;
 }
-export interface MemoryUnit extends ProcedureFields, SourceReferences {
+export interface ProceduralUtilityView {
+    effectiveUtility: number; cautionary: boolean; wilsonLower: number; sampleCount: number;
+    confidenceTier: 'proven' | 'emerging' | 'cautionary' | 'unverified';
+    failureReason?: string | JsonObject;
+    feedbackStats: {successCount: number; failureCount: number; scopeCount: number; scopeUtility: number;
+        globalUtility: number; lastOutcome: Outcome | null};
+}
+export interface MemoryUnit extends ProcedureFields, SourceReferences, Partial<ProceduralUtilityView> {
     id: string; kind: UnitKind; content: string; entities: string[]; validFrom: number; validTo: number | null;
     ingestedAt: number; supersededBy: string | null; scopeConditions: JsonObject; utility: number; confidence: number;
     eventTime?: Interval; generated?: true; state?: 'active' | 'superseded'; status?: 'stale' | 'fresh'; staleReasons?: StaleReason[];
-    needsVerification?: boolean; effectiveUtility?: number; cautionary?: boolean; rankingMultiplier?: number;
-    wilsonLower?: number; sampleCount?: number; confidenceTier?: 'proven' | 'emerging' | 'cautionary' | 'unverified';
-    failureReason?: string | JsonObject;
-    feedbackStats?: {successCount: number; failureCount: number; scopeCount: number; scopeUtility: number;
-        globalUtility: number; lastOutcome: Outcome | null};
+    needsVerification?: boolean; rankingMultiplier?: number;
 }
 export interface StaleProcedure extends MemoryUnit {
     kind: 'procedure'; status: 'stale'; needsVerification: true; staleReasons: StaleReason[];
@@ -69,11 +72,15 @@ export type Trajectory = ({task: string} | {goal: string}) & Omit<ProcedureField
 export type Feedback = Scope & ({success: boolean; reward?: number} | {success?: boolean; reward: number}) & {
     id?: string; reason?: string; occurredAt?: Time; scope?: Record<string, Scalar>; visibility?: Visibility;
 };
+export interface ObservationMetadata {
+    sessionId: string; fallback?: true; entities?: string[];
+    kind?: 'fact' | 'event' | 'preference' | 'update' | 'quantity' | 'assistant_output';
+}
 export interface Summary extends SourceReferences {
     id: string; level: 0 | 1; topic: string; content: string; dirtyCount: number; updatedAt: number;
     generated?: true; entities?: string[]; profileKey?: string; timeline?: number; watermark?: number;
     fold?: {stream: string; from: number; to: number};
-    observation?: {sessionId: string; fallback?: true};
+    observation?: ObservationMetadata;
 }
 export interface Entity extends SourceReferences {
     id: string; canonicalName: string; aliases: string[]; kind: string; profileId: string | null; updatedAt: number;
@@ -87,6 +94,77 @@ export interface Evidence extends SourceReferences {
     sourceId: string; text: string; speaker: string; role: string; sessionId: string; occurredAt: number;
     ingestedAt: number; start: number; end: number; score: number; replaces?: string; supersededBy?: string; neighborOf?: string; premiseOf?: string;
 }
+export interface QuerySignalOptions {
+    plan?: {mode?: string; windows?: {from: Time; to: Time}[]} | QueryPlan | QueryPlanSummary | null;
+    referenceTime?: Time;
+}
+export interface QuerySignals {
+    needsCount: boolean; needsSum: boolean; needsDelta: boolean; needsOrder: boolean; needsDuration: boolean;
+    needsAssistantRecall: boolean; ordinals: number[]; timeWindows: Interval[]; currencyHint: boolean; chinese: boolean;
+}
+export interface ExtractedQuantity {
+    kind: 'currency' | 'duration' | 'count'; unit: string; value: number; raw: string; delta: -1 | 0 | 1;
+}
+/** Use only records already visible in the caller's scope. Uncited records are ignored. */
+export interface LedgerRecord {
+    id?: string; sourceId?: string; sourceIds?: string[]; sessionId?: string;
+    observation?: ObservationMetadata & {role?: string}; speaker?: string; role?: string;
+    content?: string; text?: string; subject?: string; predicate?: string; objectText?: string | null;
+    occurredAt?: Time; timeline?: Time; validFrom?: Time; eventTime?: {from: Time; to?: Time}; score?: number;
+}
+export interface EvidenceLedgerInput extends QuerySignalOptions {
+    query: string; observations?: LedgerRecord[]; l2Evidence?: LedgerRecord[]; relations?: LedgerRecord[];
+    historicalStates?: LedgerRecord[];
+}
+export interface LedgerItem extends SourceReferences {
+    id: string; sessionId: string | null; speaker: string | null; role: string | null; text: string;
+    effectiveFrom: number | null; effectiveTo: number | null; effectiveLabel: string | null;
+    basis: 'eventTime' | 'source_phrase' | 'report_time'; daysFromRef: number | null; inTimeWindow: boolean;
+    relevance: number; quantities: ExtractedQuantity[];
+}
+export interface SessionTally {
+    totalDistinctSessions: number; inWindowDistinctSessions: number; totalDistinctItems: number; inWindowDistinctItems: number;
+    bySession: (SourceReferences & {sessionId: string | null; dateLabel: string | null; daysFromRef: number | null;
+        inTimeWindow: boolean; items: LedgerItem[]})[];
+}
+export interface LedgerQuantity extends ExtractedQuantity, SourceReferences {
+    sessionId: string | null; dateLabel: string | null; text: string; inTimeWindow: boolean;
+}
+export interface QuantitySum extends SourceReferences {
+    kind: ExtractedQuantity['kind']; unit: string; total: number; inWindowTotal: number; count: number; items: LedgerQuantity[];
+}
+export interface StateTrajectory extends SourceReferences {
+    kind: ExtractedQuantity['kind']; unit: string; baseline: number; latestAbsolute: number; runningTotal: number;
+    steps: (LedgerQuantity & {runningTotal: number})[];
+}
+export interface LedgerChronology {
+    ordered: (SourceReferences & {dateLabel: string; daysFromRef: number | null; sessionId: string | null;
+        summary: string; basis: LedgerItem['basis']})[];
+    pairwiseIntervals: (SourceReferences & {fromLabel: string; toLabel: string; minDays: number; maxDays: number;
+        fromSummary: string; toSummary: string})[];
+}
+export type NearMissRisk = 'low' | 'medium' | 'high';
+export interface LedgerAlignment {
+    queryTerms: string[]; matchedTerms: string[]; missingSalientTerms: string[]; coverageRatio: number;
+    ordinalTargetFound: boolean; nearMissRisk: NearMissRisk; reasons: string[];
+}
+export interface EvidenceLedger extends SourceReferences {
+    signals: QuerySignals; matchedItems: LedgerItem[]; sessionTally: SessionTally;
+    numericAggregations: {sums: QuantitySum[]; stateTrajectories: StateTrajectory[]};
+    chronology: LedgerChronology; alignment: LedgerAlignment;
+}
+export type LedgerSection = 'caution' | 'assistant' | 'trajectory' | 'sum' | 'chronology' | 'intervals' | 'count';
+export interface RenderedLedger extends SourceReferences {
+    text: string; tokens: number; bytes: number; sectionsIncluded: LedgerSection[];
+}
+export interface RenderLedgerOptions {
+    maxTokens?: number; maxBytes?: number; countTokens?(text: string): number; chinese?: boolean;
+}
+export function analyzeQuerySignals(query: string, options?: QuerySignalOptions): QuerySignals;
+export function extractQuantities(text: string): ExtractedQuantity[];
+export function buildEvidenceLedger(input: EvidenceLedgerInput): EvidenceLedger;
+export function renderLedger(ledger: EvidenceLedger, options?: RenderLedgerOptions): RenderedLedger;
+
 export interface Usage {calls: number; inputTokens: number | null; outputTokens: number | null}
 export interface ModelRequest {
     messages: {role: string; content: string}[]; schema: JsonObject; maxTokens: number; signal?: AbortSignal;
@@ -98,6 +176,7 @@ export interface ModelResponse {
 export interface Extractor {modelKey: string; extract(request: ModelRequest): Awaitable<ModelResponse>}
 export type Observer = Extractor & {cache?: StorageAdapter};
 export interface ObserveOptions extends Scope {
+    structured?: boolean; preserveListSummary?: boolean;
     observer?: Observer; extractor?: Observer; sessionId?: string; cache?: StorageAdapter; concurrency?: number;
     maxInputTokens?: number; assistantTokens?: number; maxTokens?: number; promptVersion?: string; signal?: AbortSignal;
 }
@@ -117,7 +196,8 @@ export type Reranker = (input: {query: string; candidates: {id: string; text: st
 export interface Abstention {
     shouldAbstain: boolean; confidence: number; threshold: number; actorGap: number; actorSupport: number;
     reasons: string[]; features: {topScore: number | null; normalizedEntropy: number; subQueryCoverage: number;
-        lexicalCoverage: number; visibleSourceCount: number; subjectMatches: (SourceReferences & {
+        lexicalCoverage: number; visibleSourceCount: number; nearMissRisk?: NearMissRisk;
+        coverageRatio?: number; ordinalTargetFound?: boolean; ordinalPair?: [string, string]; subjectMatches: (SourceReferences & {
             subject: string; direct: number; indirect: number; competing: number; gap: number; support: number;
             competingSourceIds: string[]})[]};
 }
@@ -140,11 +220,12 @@ export interface TemporalOptions {
     from?: Time; to?: Time; fromSeq?: number; toSeq?: number; sessionId?: string; order?: 'asc' | 'desc';
     history?: boolean; windows?: Interval[];
 }
-export type MemoryPreset = 'fast-v2' | 'fast-v3' | 'hyper' | 'hyper-v2';
+export type RecallPreset = 'fast-v2' | 'fast-v3' | 'hyper' | 'hyper-v2';
+export type MemoryPreset = 'fast' | 'sota' | RecallPreset;
 export interface RecallOptions extends Scope {
-    budget?: number; budgetBytes?: number; budgetTokens?: number; limit?: number; preset?: 'compact' | 'balanced' | 'deep' | MemoryPreset;
+    budget?: number; budgetBytes?: number; budgetTokens?: number; limit?: number; preset?: 'compact' | 'balanced' | 'deep' | RecallPreset;
     roleAwarePacking?: boolean; sessionDiversity?: boolean; adaptiveDepth?: boolean; temporalHeaders?: boolean;
-    layers?: 'hyper'; memoryPreset?: MemoryPreset; assistantThresholdTokens?: number; sessionSeats?: number; maxSessions?: number; l1BudgetRatio?: number;
+    layers?: 'hyper'; memoryPreset?: RecallPreset; assistantThresholdTokens?: number; sessionSeats?: number; maxSessions?: number; l1BudgetRatio?: number;
     ann?: boolean; proceduralFraming?: boolean; chinese?: boolean;
     l1DenseRanking?: boolean; l1ZoomIn?: boolean; evidenceLedger?: boolean; assistantFullReveal?: boolean;
     calibratedAbstention?: boolean; bridgeExpansion?: boolean;
@@ -165,6 +246,13 @@ export interface PackingTrace {
     bridges?: (SourceReferences & {label: string; targetIds: string[]})[];
     adjacent?: {sourceId: string; parent: string; relevance: number; pairGain: number}[];
 }
+export interface HyperTrace {
+    visibleObservations: number; includedObservations: number; selection: 'all' | 'ranked'; uniqueSources: number;
+    zoomedFromL1?: boolean; zoomedSourceIds?: string[];
+}
+export interface LedgerTrace {
+    included: boolean; tokens: number; sections: LedgerSection[]; nearMissRisk: NearMissRisk;
+}
 export interface RecallTrace {
     candidates: number; contextBytes: number; budget: number; limit: number; contextTokens?: number; budgetTokens?: number;
     stage: NonNullable<RecallOptions['retrievalStage']>; rerankMs?: number; reranker?: 'heuristic' | 'custom' | 'fallback';
@@ -174,13 +262,14 @@ export interface RecallTrace {
     rerankBatches?: number[]; rerankError?: string; hops?: number; hopError?: string; bridgeQueries?: string[];
     newHopCandidates?: number; admittedHopCandidates?: number; archiveCandidates?: number;
     beforeChronologicalBudgetCorrection?: {tokens: number; bytes: number};
-    hyper?: {visibleObservations: number; includedObservations: number; selection: 'all' | 'ranked'; uniqueSources: number};
+    hyper?: HyperTrace; ledger?: LedgerTrace; primaryScores?: PackingTrace['primaryScores'];
     sessionSelection?: {depth: number; candidateWidth: number; sessions: number};
     plan?: Ranking['plan'] | {channels: Record<string, number>; intent: QueryPlan['intent']; limit: number};
 }
 type Scored<T> = T & {score: number; relevance?: number; combinedScore?: number};
 export interface ProjectedRelation extends Relation {type: 'relation'; content: string; subject: string; objectText: string; state: 'active' | 'superseded'}
 export interface RecallPack {
+    ledger?: EvidenceLedger;
     l0Profiles: Scored<Summary>[]; l1Episodes: Scored<Summary>[]; l2Evidence: Evidence[];
     memoryUnits: Scored<MemoryUnit>[]; procedures: Scored<MemoryUnit>[]; entities: Entity[];
     relations: Scored<ProjectedRelation>[];
@@ -203,11 +292,20 @@ export interface Reflection extends SourceReferences {
 }
 export interface ReflectResult extends Reflection {abstention: Abstention; shouldAbstain: boolean; confidence: number}
 export function matchScope(conditions?: JsonObject, context?: Record<string, Scalar>): {compatible: boolean; matches: number; multiplier: number};
-export function formatProceduralDirective(row: MemoryUnit, options?: {scopeContext?: Record<string, Scalar>; chinese?: boolean}): string;
+export type ProceduralDirectiveInput = Pick<MemoryUnit, 'content' | 'sourceIds'> & Partial<MemoryUnit>;
+export function formatProceduralDirective(row: ProceduralDirectiveInput, options?: {scopeContext?: Record<string, Scalar>; chinese?: boolean}): string;
 export function reflectPack(query: string, pack: RecallPack, options?: {referenceTime?: Time}): Reflection;
 export function reflectionContext(reflection: Reflection, pack: RecallPack, options: {
     countTokens(text: string): number; budgetTokens?: number; budgetBytes?: number}): string;
-export function assessAbstention(query: string, pack: RecallPack, options?: {threshold?: number; actorGap?: number; actorSupport?: number}): Abstention;
+export interface AbstentionOptions {threshold?: number; actorGap?: number; actorSupport?: number}
+export function assessAbstention(query: string, pack: RecallPack, options?: AbstentionOptions): Abstention;
+export interface NearMissOptions extends AbstentionOptions {
+    plan?: Pick<QueryPlan, 'intent'> | QueryPlan | QueryPlanSummary | null; primaryScores?: PackingTrace['primaryScores'];
+}
+export interface NearMissAbstention extends Abstention {
+    features: Abstention['features'] & {nearMissRisk: NearMissRisk; coverageRatio: number; ordinalTargetFound: boolean};
+}
+export function assessNearMissAbstention(query: string, pack: RecallPack, ledger: EvidenceLedger, options?: NearMissOptions): NearMissAbstention;
 
 export interface TimelineOptions extends Scope {
     from?: Time; to?: Time; sessionId?: string; order?: 'asc' | 'desc'; limit?: number; history?: boolean; includeProcedural?: boolean;
@@ -215,6 +313,13 @@ export interface TimelineOptions extends Scope {
 export interface Timeline {
     namespace: string; branch: string; events: MemoryEvent[];
     transitions: (SourceReferences & {kind: 'source' | 'relation' | 'unit'; fromId: string; toId: string | null; at: number})[];
+}
+export interface StatsOptions extends Scope {persistCache?: boolean}
+export interface ListStaleOptions extends Scope {persistCache?: boolean}
+export interface WarmIndexesResult {
+    /** Passage counts for the namespace and encoder, including all branches. */
+    annVectors: number; keyAnnVectors: number;
+    statsCached: true; procedureGraphCached: true;
 }
 export interface Stats {
     namespace: string; branch: string; branches: string[]; events: {active: number; total: number; tombstones: number};
@@ -303,7 +408,7 @@ export interface RepairOptions extends Scope {
 export interface EngineOptions {
     storage?: StorageAdapter; clock?: () => number; encoder?: Encoder; mode?: 'fast' | 'full';
     pipeline?: ConsolidationPipeline; planner?: Planner; reflector?: Extractor; extractor?: Extractor; reranker?: Reranker;
-    observer?: Observer; recallPreset?: MemoryPreset | 'sota';
+    observer?: Observer; recallPreset?: RecallPreset | 'sota';
     consolidator?(input: {events: MemoryEvent[]; namespace: string; branch: string}): Awaitable<DerivedInput>;
 }
 export type IngestOptions = Scope & {rolling?: {windowTurns?: number}};
@@ -321,7 +426,7 @@ export class MemoryEngine {
     consolidate(options?: DerivedInput & Scope & {mode?: 'fast' | 'full'; level?: 'cells' | 'profiles' | 'graph';
         maxWindows?: number; dirtyThreshold?: number; concurrency?: number; signal?: AbortSignal}): Promise<DerivedResult>;
     indexPending(options?: Scope & {batchSize?: number}): Promise<number>;
-    warmIndexes(options?: Scope): Promise<{annVectors: number; keyAnnVectors: number; statsCached: true; procedureGraphCached: true}>;
+    warmIndexes(options?: Scope): Promise<WarmIndexesResult>;
     recall(query: string, options?: RecallOptions): Promise<RecallPack>;
     reflect(query: string, options?: RecallOptions): Promise<ReflectResult>;
     ingestTrajectory(input: Trajectory, options?: Scope & {id?: string; occurredAt?: Time; sessionId?: string; visibility?: Visibility}):
@@ -331,11 +436,11 @@ export class MemoryEngine {
             units: MemoryUnit[]; distilledCount: number; skippedCount: number; usage: Usage & {
                 cacheHits: number; missingInputUsage: number; missingOutputUsage: number}}>;
     recordFeedback(memoryIds: string | string[], options: Feedback): Promise<{event: MemoryEvent; memoryIds: string[]}>;
-    listStaleProcedures(options?: Scope & {persistCache?: boolean}): Promise<StaleProcedure[]>;
+    listStaleProcedures(options?: ListStaleOptions): Promise<StaleProcedure[]>;
     listUnits(options?: Scope & Pick<RecallOptions, 'kinds' | 'history' | 'scopeContext' | 'includeStale'>): Promise<MemoryUnit[]>;
     repairStaleProcedures(options?: RepairOptions): Promise<RepairResult>;
     timeline(options?: TimelineOptions): Promise<Timeline>;
-    stats(options?: Scope & {persistCache?: boolean}): Promise<Stats>;
+    stats(options?: StatsOptions): Promise<Stats>;
     exportSnapshot(options?: Scope & {full?: boolean}): Promise<Snapshot>;
     importSnapshot(snapshot: Snapshot, options?: {namespace?: string}): Promise<{namespace: string; branches: number; events: number}>;
 }
@@ -344,8 +449,11 @@ type StorageChoice = {storage: StorageAdapter; db?: never; indexedDB?: never} | 
 type EmbeddingChoice = {encoder?: Encoder; embedding?: never} | {encoder?: never; embedding?:
     Encoder | (OllamaOptions & {provider?: 'ollama'}) | (OpenAIEmbeddingOptions & {provider: 'openai'})};
 export type MemoryOptions = StorageChoice & EmbeddingChoice & {clock?: () => number} & (
+    // A dynamically selected preset can use the options common to all six factories.
+    {preset: MemoryPreset; observer?: never; llm?: never; cacheDb?: never; planner?: never; reflector?: never; reranker?: never} |
     {preset?: 'fast'; observer?: Observer | OpenAIOptions; llm?: never; cacheDb?: never; planner?: never; reflector?: never; reranker?: never} |
-    {preset: 'fast-v2' | 'fast-v3'; reranker?: Reranker | RerankerOptions} |
+    {preset: 'fast-v2' | 'fast-v3'; reranker?: Reranker | RerankerOptions; observer?: never; llm?: never;
+        planner?: never; reflector?: never; cacheDb?: never} |
     {preset: 'hyper' | 'hyper-v2'; llm?: Extractor | OpenAIOptions; observer?: Observer | OpenAIOptions; cacheDb?: string; reranker?: Reranker | RerankerOptions} |
     {preset: 'sota'; llm?: Extractor | OpenAIOptions; observer?: Observer | OpenAIOptions; cacheDb?: string;
         planner?: Planner | PlannerOptions | (OpenAIOptions & Pick<PlannerOptions, 'capacity' | 'cache'>);
@@ -382,6 +490,36 @@ export class RetrievalIndex {
     prepare(query: string, options?: {allowed?: Set<string>; temporal?: TemporalOptions | false; referenceTime?: Time; preferRole?: string}): SearchView;
 }
 export interface PackedVector {values: Int8Array; norm: number}
+export type HnswKey = string | number;
+export interface HnswOptions {
+    M?: number; efConstruction?: number; efSearch?: number; exactThreshold?: number; maxLayer?: number;
+}
+export interface HnswSearchOptions<K extends HnswKey = HnswKey> {
+    filter?: Set<K> | ((key: K) => boolean); efSearch?: number; exactThreshold?: number; minScore?: number;
+}
+export interface HnswHit<K extends HnswKey = HnswKey> {key: K; score: number}
+export interface HnswSearchStats<K extends HnswKey = HnswKey> {
+    results: HnswHit<K>[]; visited: number; exact: boolean;
+}
+export interface HnswSnapshot<K extends HnswKey = HnswKey, V = Int8Array> {
+    formatVersion: 1; options: Required<HnswOptions>; dimensions: number; entry: number;
+    nodes: {key: K; norm: number; values: V; links: number[][]; deleted: boolean}[];
+}
+export function annThreshold(value?: number): number;
+export class HnswIndex<K extends HnswKey = HnswKey> {
+    constructor(options?: HnswOptions);
+    readonly size: number; readonly totalSlots: number; readonly deletedCount: number;
+    readonly dimensions: number; readonly layers: number;
+    has(key: K): boolean;
+    entries(): Generator<[K, PackedVector], void, unknown>;
+    add(key: K, vector: PackedVector): this;
+    delete(key: K): boolean;
+    compact(): this;
+    search(query: PackedVector, k: number, options?: HnswSearchOptions<K>): HnswHit<K>[];
+    searchWithStats(query: PackedVector, k: number, options?: HnswSearchOptions<K>): HnswSearchStats<K>;
+    serialize(): HnswSnapshot<K>;
+    static deserialize<K extends HnswKey>(snapshot: HnswSnapshot<K, Int8Array | Record<number, number>>): HnswIndex<K>;
+}
 export function rankEvidence(view: SearchView, options?: {queryVector?: PackedVector; vectorFor?(passage: Passage): PackedVector | undefined;
     ann?: false | {size: number; dimensions: number; has?(key: string): boolean;
         search(query: PackedVector, k: number, options: {filter: Set<string>}): {key: string; score: number}[]};

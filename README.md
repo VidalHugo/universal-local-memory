@@ -13,15 +13,15 @@
   <a href="https://github.com/VidalHugo/universal-local-memory/actions/workflows/test.yml"><img alt="CI" src="https://github.com/VidalHugo/universal-local-memory/actions/workflows/test.yml/badge.svg" /></a>
   <img alt="Node >= 24" src="https://img.shields.io/badge/node-%3E%3D24-339933?logo=node.js&logoColor=white" />
   <img alt="Zero Runtime Dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen" />
-  <img alt="Tests 180/180" src="https://img.shields.io/badge/tests-180%2F180%20passing-brightgreen" />
-  <img alt="Line Coverage 98.9%" src="https://img.shields.io/badge/coverage-98.9%25-brightgreen" />
+  <img alt="Tests 287/287" src="https://img.shields.io/badge/tests-287%2F287%20passing-brightgreen" />
+  <img alt="Line Coverage 99.22%" src="https://img.shields.io/badge/coverage-99.22%25-brightgreen" />
   <img alt="TypeScript Strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" />
   <img alt="MCP 10 Tools" src="https://img.shields.io/badge/MCP-10%20tools-6B4FBB" />
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-blue" />
 </p>
 
 <p>
-  <strong>85.00% Overall / 87.02% Macro</strong> on LongMemEval-S (500Q, <code>gpt-4o</code>) ·
+  Stage 6 · <strong>85.00% Overall / 87.02% Macro</strong> on LongMemEval-S (500Q, <code>gpt-4o</code>) ·
   <strong>93.40% Overall / 94.36% Macro</strong> (<code>gpt-5-mini</code>) ·
   <strong>90.00% Overall / 92.12% Macro</strong> with <strong>$0 write-time LLM</strong>
 </p>
@@ -41,7 +41,7 @@ Modern AI memory frameworks usually force a painful trilemma:
 **ULM (`universal-local-memory`) breaks that trilemma in one portable engine:**
 
 - **Truly Local-First & Zero Runtime Dependencies (`dependencies: {}`)**: Runs directly on Node.js 24's built-in **SQLite WAL**, browser **IndexedDB**, or **InMemory** — zero Docker, zero external DB servers, zero third-party runtime packages.
-- **Progressive 4-Preset Ladder**: Start at **`fast`** or **`fast-v2`** (**$0 write-time LLM**, **90.0% Overall / 92.1% Macro** on LongMemEval-S with `gpt-5-mini`), or scale up to **`sota`** (bi-temporal entity graph + 5-way PPR + `reflect()`) and **`hyper`** (session-grouped L1 chronological observer + verbatim L2 zoom-in + GPU reranking, **85.0% @ `gpt-4o`**, **93.4% / 94.4% Macro @ `gpt-5-mini`**).
+- **Six presets.** `fast`, `fast-v2` and `fast-v3` work without a write-time LLM. `sota` enables the full graph pipeline. `hyper` and `hyper-v2` combine session observations with original excerpts. Fast-V3 and Hyper-V2 add a cited evidence ledger and near-miss checks.
 - **Strict Verbatim L2 Provenance**: Every observation, summary, entity profile, relation edge, reflection, and procedure cites immutable L2 `sourceIds[]`. Call `expand(sourceIds)` anytime to inspect exact original utterances.
 - **Git-Style Branching, Bi-Temporal Clocks & Per-Event ACL**: `fork({branch, from, atSeq})` and `diff()`, dual-clock time travel (`asOf` event validity vs. `knownAt` system knowledge), per-event reader ACLs (`visibility`), and `invalidate(sourceId)` tombstone propagation across all derived layers.
 - **Procedural Memory with Differential Stale Repair**: Distills reusable procedures and guardrails from success/failure trajectories, learns per-scope Bayesian utility via `recordFeedback()`, automatically propagates staleness along dependency graphs (with multi-version coexistence), and repairs only stale procedures at minimal token cost.
@@ -129,23 +129,23 @@ Requires **Node.js 24+**.
 git clone https://github.com/VidalHugo/universal-local-memory.git
 cd universal-local-memory
 npm ci
-npm test   # 180/180 tests across InMemory, SQLite, IndexedDB, MCP, HTTP, CLI, TS strict
+npm test   # Includes SQLite, IndexedDB, MCP, HTTP, CLI and strict TypeScript
 ```
 
 To install as a package into another project right away:
 
 ```bash
 npm pack
-npm install /path/to/universal-local-memory-0.4.0.tgz
+npm install /path/to/universal-local-memory-1.0.0.tgz
 ```
 
-### 1. JS / TypeScript SDK — Zero-LLM Fast-V2 (Instant, $0 Write Cost)
+### 1. JS / TypeScript SDK with Fast-V3
 
 ```ts
 import {createMemory, type RecallPack} from 'universal-local-memory/node';
 
 const {engine, close} = await createMemory({
-  preset: 'fast-v2',
+  preset: 'fast-v3',
   db: 'agent-memory.sqlite',
   // Optional: plug in Ollama or OpenAI embeddings + local CUDA Qwen3-Reranker
   // embedding: {model: 'qwen3-embedding:0.6b'},
@@ -167,7 +167,7 @@ try {
     referenceTime: '2026-12-03T12:00:00Z',
   });
 
-  console.log(pack.contextText);
+  console.log(pack.contextText, pack.ledger?.sourceIds, pack.trace.ledger);
   // Trace every answer back to immutable verbatim L2 originals:
   const originals = await engine.expand(pack.l2Evidence.map(e => e.sourceId));
   console.log(originals[0].text);
@@ -184,7 +184,7 @@ try {
 import {createMemory} from 'universal-local-memory/node';
 
 const {engine, close} = await createMemory({
-  preset: 'hyper',
+  preset: 'hyper-v2',
   db: 'agent-memory.sqlite',
   cacheDb: 'observer-cache.sqlite', // content-hash cache reused across branches & runs
   observer: {
@@ -197,7 +197,7 @@ const {engine, close} = await createMemory({
 });
 
 try {
-  await engine.observeSessions();
+  await engine.observeSessions({structured: true, preserveListSummary: true});
   while (await engine.indexPending({batchSize: 96})) {}
   await engine.warmIndexes();
   const pack = await engine.recall('Summarize all billing changes in order.', {
@@ -221,6 +221,10 @@ try {
 
 Expose 10 scoped, schema-validated MCP tools over stdio: `memory_ingest`, `memory_recall`, `memory_expand`, `memory_reflect`, `memory_consolidate`, `memory_invalidate`, `memory_feedback`, `memory_branch`, `memory_timeline`, and `memory_stats`.
 
+Use `memory_consolidate` with `{"mode":"warm"}` to warm indexes, or `{"mode":"observe","structured":true,"preserveListSummary":true}` for structured observations. The corresponding HTTP endpoints are `POST /v1/warm` and `POST /v1/observe`, with the mode omitted. The host supplies the namespace and principal.
+
+For `memory_recall` and `POST /v1/recall`, send `memoryPreset` (`fast-v2`, `fast-v3`, `hyper`, `hyper-v2`) separately from the budget `preset` (`compact`, `balanced`, `deep`). Boolean overrides include `evidenceLedger`, `l1ZoomIn`, `l1DenseRanking`, `assistantFullReveal`, `bridgeExpansion`, `calibratedAbstention`, `proceduralFraming` and `ann`.
+
 Ready-to-paste client configs:
 - [Claude Code (`examples/mcp/claude-code.json`)](examples/mcp/claude-code.json)
 - [Codex (`examples/mcp/codex.toml`)](examples/mcp/codex.toml)
@@ -232,7 +236,8 @@ Ready-to-paste client configs:
 ```bash
 # CLI (local SQLite, zero servers required)
 ulm ingest --db memory.sqlite --session sprint-1 --speaker alice --text "Deploy key lives in Vault."
-ulm recall "Where is the deploy key?" --db memory.sqlite --budget-tokens 2000
+ulm recall "Where is the deploy key?" --db memory.sqlite --preset fast-v3 --budget-tokens 2000
+ulm warm --db memory.sqlite --branch main --json
 ulm reflect "What changed in sprint-1?" --db memory.sqlite --json
 ulm branch fork --db memory.sqlite --name experiment --from main
 ulm timeline --db memory.sqlite --limit 20
@@ -322,12 +327,17 @@ We publish limitations alongside our strengths:
 
 ```bash
 npm ci
-npm test                 # 180/180 tests (InMemory, SQLite, IndexedDB, MCP, HTTP, CLI, Python, tsc --strict)
-npm run test:coverage    # 98.88% line coverage, 92.77% branch coverage
+npm test
+npm run test:coverage
 node test/pack-smoke.mjs # Offline tarball production install verification (0 runtime deps)
+npm run bench:hard
+npm run bench:scale
+npm run bench:stage7:preflight
 ```
 
-To reproduce the official 500-question LongMemEval-S public leaderboard with your own `OPENAI_API_KEY`:
+The [hard cases](bench/results/v1-hard-archetypes.json) measure synthetic evidence delivery and arithmetic. The [SQLite report](bench/results/v1-scale-ann.json) includes raw latency samples. [Stage 7](bench/README.md) runs the separate 500-question public QA protocol. Preflight is offline and lists missing assets.
+
+To reproduce the older Stage 6 runs with your own `OPENAI_API_KEY`:
 
 ```powershell
 # Stage 6 Fast-V2 (0-LLM write) and Hyper with optional local CUDA GPU reranker
@@ -348,7 +358,7 @@ If you build upon ULM or reference these benchmark results in your paper or proj
   title   = {Universal Local-First Memory Engine (ULM)},
   author  = {Universal Local-First Memory Engine Contributors},
   year    = {2026},
-  version = {0.4.0},
+  version = {1.0.0},
   url     = {https://github.com/VidalHugo/universal-local-memory},
   license = {MIT}
 }

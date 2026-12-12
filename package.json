@@ -1,6 +1,6 @@
 {
   "name": "universal-local-memory",
-  "version": "0.4.0",
+  "version": "1.0.0",
   "description": "Local-first, zero-dependency AI memory engine with L0/L1/L2 provenance, bi-temporal knowledge graph, procedural stale repair, GPU reranking, SDK, HTTP sidecar, CLI, and 10-tool MCP server.",
   "keywords": [
     "ai-memory",
@@ -55,7 +55,10 @@
     "bench:download": "node bench/download.mjs",
     "bench:probe": "node bench/probe.mjs",
     "bench:stage1": "node bench/stage1.mjs",
-    "bench:stage2": "node bench/stage2.mjs"
+    "bench:stage2": "node bench/stage2.mjs",
+    "bench:scale": "node bench/v1-scale-ann.mjs",
+    "bench:hard": "node bench/v1-hard-archetypes.mjs",
+    "bench:stage7:preflight": "node bench/stage7-public-hyper-v2.mjs --preflight"
   },
   "dependencies": {},
   "devDependencies": {
