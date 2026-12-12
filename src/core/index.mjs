@@ -5,6 +5,6 @@ export {IndexedDBAdapter} from './indexeddb.mjs';
 export {RetrievalIndex, rankEvidence, selectEvidence} from './search.mjs';
 export {ConsolidationPipeline} from './consolidation.mjs';
 export {QueryPlanner} from './planner.mjs';
-export {matchScope} from './procedural.mjs';
+export {formatProceduralDirective, matchScope} from './procedural.mjs';
 export {reflectPack, reflectionContext} from './reflect.mjs';
 export {assessAbstention} from './abstention.mjs';

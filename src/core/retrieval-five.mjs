@@ -1,7 +1,7 @@
 import {derivedKey} from './branch-index.mjs';
 import {nameKey} from './entity-graph.mjs';
 import {heterogeneousPageRank} from './ppr.mjs';
-import {RetrievalIndex} from './search.mjs';
+import {annCandidates, denseFloor, RetrievalIndex} from './search.mjs';
 import {temporalPlan} from './temporal.mjs';
 import {textFeatures} from './text.mjs';
 import {cosine} from './vectors.mjs';
@@ -14,7 +14,7 @@ const keyOf = (kind, id) => JSON.stringify([kind, id]);
 const descending = (a, b) => b.score - a.score || a.id.localeCompare(b.id);
 const intersects = (a, b) => a.from <= b.to && b.from <= a.to;
 
-function scopedCorpus({state, keys, projection, temporal, history, referenceTime, plan, archiveIds}) {
+function scopedCorpus({state, keys, projection, temporal, history, referenceTime, plan, archiveIds, useAnn, graph}) {
     const filter = temporal || {};
     const clock = temporalPlan('', temporal, referenceTime);
     const structural = temporalPlan('', {sessionId: filter.sessionId, fromSeq: filter.fromSeq, toSeq: filter.toSeq});
@@ -22,10 +22,12 @@ function scopedCorpus({state, keys, projection, temporal, history, referenceTime
     const window = {from: asMillis(filter.from) ?? -Infinity, to: asMillis(filter.to) ?? Infinity};
     const evidence = state.evidence ?? state.active;
     const raw = new Map(), facts = new Map(), extra = new Map(), documents = new Map();
-    const rawIds = new Set();
     const eligible = history ? state.known : state.active;
-    const events = archiveIds ? [...archiveIds].map(id => eligible.get(id)) : eligible.values();
-    for (const event of events) if (clock.allows(event)) rawIds.add(event.id);
+    const rawIds = !archiveIds && !clock.explicit && !projection.items.length ? eligible : new Set();
+    if (rawIds !== eligible) {
+        const events = archiveIds ? [...archiveIds].map(id => eligible.get(id)) : eligible.values();
+        for (const event of events) if (clock.allows(event)) rawIds.add(event.id);
+    }
     const standing = standingIntents.has(plan.intent);
     const rows = [];
     for (const {group, row} of projection.items) {
@@ -47,13 +49,26 @@ function scopedCorpus({state, keys, projection, temporal, history, referenceTime
         if (source) rows.push({kind: 'entity', group: 'entities', row, source,
             interval: {from: source.occurredAt, to: source.occurredAt}});
     }
-    for (const id of rawIds) {
+    function rawDocument(id) {
         const event = state.known.get(id) ?? evidence.get(id);
-        if (!event) continue;
         const doc = {id: keyOf('passage', id), kind: 'passage', group: state.retired.has(id) ? 'historicalStates' : 'l2Evidence',
             row: event, label: 'passage ' + id, sourceIds: [id], interval: {from: event.occurredAt, to: event.occurredAt}};
         documents.set(doc.id, doc);
         raw.set(id, doc);
+        return doc;
+    }
+    // A graph or independent timeline can nominate any visible document.
+    // Otherwise only text hits need a document, including temporal neighbors
+    // drawn from the relevant session heads.
+    const deferRaw = !graph && (temporal === false ||
+        !history && !clock.explicit && !plan.order && plan.windows?.length === 0);
+    if (!deferRaw) for (const id of rawIds.keys()) rawDocument(id);
+    function resolve(span) {
+        if (!span.doc) {
+            span.doc = raw.get(span.passage.id) ?? rawDocument(span.passage.id);
+            span.doc.span ??= span;
+        }
+        return span;
     }
     let supplemental = extraIndices.get(state.index);
     if (!supplemental) {
@@ -85,23 +100,36 @@ function scopedCorpus({state, keys, projection, temporal, history, referenceTime
             supplemental.versions.delete(id);
         }
     }
-    const views = [], spans = [];
-    for (const [index, ids, vectors] of [[state.index, raw, state.vectors], [keys?.index, facts, keys?.vectors],
-        [supplemental.index, extra, null]]) {
+    const views = [], names = new Set();
+    let spanCount = 0, totalLength = 0;
+    for (const [{index, vectors, ann}, ids] of [[state, rawIds], [keys ?? {}, facts], [supplemental, extra]]) {
         if (!ids.size || !index) continue;
-        const view = index.prepare('', {allowed: ids, temporal: false});
-        const spansByKey = new Map();
-        for (const passage of view.rows) {
-            const doc = ids.get(passage.id), vector = vectors?.get(passage.id)?.[passage.index];
-            const span = {doc, passage, vector};
-            doc.span ??= span;
-            spans.push(span);
-            spansByKey.set(passage.key, span);
-        }
-        views.push({view, spansByKey});
+        const docs = ids === rawIds ? raw : ids;
+        const allowedKeys = useAnn && ann ? new Set() : null;
+        const view = index.postingView(ids, passage => {
+            // A citation admitted by a fact's interval may fall outside the
+            // raw time window. It cannot compete as an independent dense hit.
+            const direct = docs !== raw || rawIds === eligible ||
+                eligible.has(passage.id) && clock.allows(eligible.get(passage.id));
+            const doc = docs.get(passage.id);
+            const span = {doc, passage, vectors: direct ? vectors : undefined};
+            if (doc) doc.span ??= span;
+            if (docs === raw) names.add(passage.speaker);
+            spanCount++;
+            totalLength += passage.length;
+            if (allowedKeys && direct && ann.has(passage.key)) allowedKeys.add(passage.key);
+            return span;
+        });
+        views.push({...view, ann: useAnn && ann, allowedKeys, vectors});
     }
     for (const [id, doc] of documents) if (!doc.span) documents.delete(id);
-    return {raw, documents, views, spans, clock, standing};
+    return {raw, documents, views, names, spanCount, totalLength, resolve, clock, standing};
+}
+
+// Building an ACL filter needs only span keys. Fetch vector payloads on
+// demand for exact scoring or the small graph-walk frontier.
+function spanVector(span) {
+    return span.vector ??= span.vectors?.get(span.passage.id)?.[span.passage.index];
 }
 
 function keepBest(map, span, score) {
@@ -138,13 +166,13 @@ function mergeQuery(list, merged, q, count = 64, sessions) {
 function rankText(corpus, queries, vectors, sessions, width) {
     const lexical = new Map(), dense = new Map(), standing = new Map(), queryWeights = new Map(), speakers = new Set();
     const denseScores = new Map();
+    let usedAnn = false;
     const queriesByTerm = queries.map(query => textFeatures(query).features);
-    const postings = new Map(), n = corpus.spans.length;
-    const length = corpus.spans.reduce((sum, span) => sum + span.passage.length, 0) / Math.max(1, n);
+    const postings = new Map(), n = corpus.spanCount;
+    const length = corpus.totalLength / Math.max(1, n);
     for (const term of new Set(queriesByTerm.flatMap(terms => [...terms.keys()]))) {
-        postings.set(term, corpus.views.flatMap(({view, spansByKey}) => view.word(term).map(key => spansByKey.get(key))));
+        postings.set(term, corpus.views.flatMap(view => view.word(term).map(key => corpus.resolve(view.byKey.get(key)))));
     }
-    const names = new Set([...corpus.raw.values()].map(doc => doc.row.speaker));
     for (const [q, terms] of queriesByTerm.entries()) {
         const sparse = new Map();
         for (const [term, [, importance]] of terms) {
@@ -160,7 +188,7 @@ function rankText(corpus, queries, vectors, sessions, width) {
             }
         }
         const matchedNames = new Set();
-        for (const name of names) {
+        for (const name of corpus.names) {
             const parts = textFeatures(name).features;
             if (parts.size && [...parts.keys()].every(t => terms.has(t))) {
                 matchedNames.add(name);
@@ -183,28 +211,38 @@ function rankText(corpus, queries, vectors, sessions, width) {
         }
         mergeQuery([...perDoc.values()].sort(descending), lexical, q, width, sessions);
         const vector = vectors[q], semantic = new Map();
-        if (vector) for (const span of corpus.spans) {
-            if (span.vector?.values.length !== vector.values.length) continue;
-            const score = cosine(vector, span.vector);
+        function add(span, score) {
             // L1 uses raw source similarities, before channel floors and rank fusion.
-            if (span.doc.kind === 'passage' && score > (denseScores.get(span.passage.id) ?? -Infinity)) {
+            if ((!span.doc || span.doc.kind === 'passage') && score > (denseScores.get(span.passage.id) ?? -Infinity)) {
                 denseScores.set(span.passage.id, score);
             }
-            keepBest(semantic, span, score);
+            if (score > 0) keepBest(semantic, corpus.resolve(span), score);
         }
+        let shortlisted = false;
+        if (vector) for (const view of corpus.views) {
+            if (!view.vectors?.size) continue;
+            const hits = annCandidates(view.ann, vector, view.allowedKeys, width);
+            if (hits) {
+                shortlisted = true;
+                for (const {key, score} of hits) add(view.byKey.get(key), score);
+            } else for (const span of view.byKey.values()) {
+                const other = spanVector(span);
+                if (other?.values.length === vector.values.length) add(span, cosine(vector, other));
+            }
+        }
+        usedAnn ||= shortlisted;
         const semanticRows = [...semantic.values()].sort(descending);
-        const median = semanticRows[Math.floor(semanticRows.length / 2)]?.score ?? 0;
-        const upper = semanticRows[Math.floor(semanticRows.length / 4)]?.score ?? median;
-        const floor = median + 0.5 * (upper - median);
+        const floor = denseFloor(semanticRows, shortlisted);
         const denseHits = semanticRows.filter(hit => hit.score >= floor);
-        mergeQuery(denseHits, dense, q, width, sessions);
+        // Apply the width after any reserved session seats have been filled.
+        mergeQuery(denseHits, dense, q, shortlisted ? Math.max(width, 64) : width, sessions);
         if (corpus.standing) for (const hit of denseHits.slice(0, 8)) {
             if (hit.span.doc.kind === 'observation' && hit.score >= 0.5) keepBest(context, hit.span, hit.score * 2);
         }
         mergeQuery([...context.values()].sort(descending), standing, q, 6);
     }
     return {lexical: [...lexical.values()].sort(descending), dense: [...dense.values()].sort(descending),
-        standing: [...standing.values()].sort(descending), queryWeights, speakers, denseScores};
+        standing: [...standing.values()].sort(descending), queryWeights, speakers, denseScores, usedAnn};
 }
 
 function graphNeighbors(corpus, projection, dense) {
@@ -261,8 +299,8 @@ function graphNeighbors(corpus, projection, dense) {
     function withPhrase(term) {
         if (!phrases.has(term)) {
             const ids = new Set();
-            for (const {view, spansByKey} of views) {
-                for (const key of view.phrase(term)) ids.add(spansByKey.get(key).doc.id);
+            for (const view of views) {
+                for (const key of view.phrase(term)) ids.add(view.byKey.get(key).doc.id);
                 if (ids.size > maxDegree) break;
             }
             phrases.set(term, ids.size > maxDegree ? [] : [...ids]);
@@ -280,9 +318,11 @@ function graphNeighbors(corpus, projection, dense) {
         }).filter(edge => edge.weight).sort((a, b) => b.weight - a.weight).slice(0, 8);
         groups.set('phrase', shared.flatMap(({term, others, weight}) => others.filter(to => to !== id)
             .map(to => ({to, weight: weight / (others.length - 1), label: 'phrase ' + term}))));
-        const semantic = span.vector ? denseHeads.flatMap(doc => {
-            if (doc.id === id || doc.span.vector?.values.length !== span.vector.values.length) return [];
-            const similarity = cosine(span.vector, doc.span.vector);
+        const vector = spanVector(span);
+        const semantic = vector ? denseHeads.flatMap(doc => {
+            const other = spanVector(doc.span);
+            if (doc.id === id || other?.values.length !== vector.values.length) return [];
+            const similarity = cosine(vector, other);
             return similarity > 0.55 ? [{to: doc.id, weight: similarity - 0.55, label: 'semantic neighbor'}] : [];
         }).sort((a, b) => b.weight - a.weight).slice(0, 3) : [];
         groups.set('semantic', semantic);
@@ -337,11 +377,12 @@ function timelineRanks(corpus, text, {temporal, queries, plan, referenceTime, hi
 // All five channels operate on one materialized ACL/branch/time projection.
 // Vector and posting access is local. No per-candidate storage call is made.
 export function retrieveFiveWays({state, keys, projection, queries, queryVectors = [], plan = {}, temporal, referenceTime,
-    history = false, limit = 48, graph = true, archivePrefilter = false, sessions, adaptiveDepth = false}) {
+    history = false, limit = 48, graph = true, archivePrefilter = false, sessions, adaptiveDepth = false, ann = true}) {
     const archiveIds = archivePrefilter && !history && !queryVectors.some(Boolean) && !plan.windows?.length &&
         !Object.values(temporal || {}).some(value => value != null && value !== false) ?
         state.index.archiveCandidates(queries, state.active) : undefined;
-    const corpus = scopedCorpus({state, keys, projection, temporal, history, referenceTime, plan, archiveIds});
+    const corpus = scopedCorpus({state, keys, projection, temporal, history, referenceTime, plan, archiveIds, graph,
+        useAnn: ann !== false && queryVectors.some(Boolean)});
     const text = rankText(corpus, queries, queryVectors, sessions, sessions || adaptiveDepth ? Math.max(64, limit) : 64);
     const linked = graph ? heterogeneousPageRank(corpus.documents, text.lexical, text.dense,
         graphNeighbors(corpus, projection, text.dense)) : [];
@@ -381,5 +422,5 @@ export function retrieveFiveWays({state, keys, projection, queries, queryVectors
     const candidates = [...selected].sort(descending).map(doc => ({...doc, queryIndices: [...doc.queryIndices],
         matches: [...text.queryWeights.keys()].filter(term => doc.passage.terms.has(term))}));
     return {candidates, weights: text.queryWeights, speakers: text.speakers, channels, denseScores: text.denseScores,
-        archiveCandidates: archiveIds?.size};
+        usedAnn: text.usedAnn, archiveCandidates: archiveIds?.size};
 }

@@ -1,5 +1,6 @@
 import {bytes, makeExcerpt} from './retrieval.mjs';
 import {count} from './model.mjs';
+import {formatProceduralDirective} from './procedural.mjs';
 
 const presets = {compact: 700, balanced: 2000, deep: 4000};
 const iso = n => new Date(n).toISOString().slice(0, 10);
@@ -11,7 +12,8 @@ export async function contextBudget(options) {
     if (options.preset !== undefined && !Object.hasOwn(presets, options.preset)) throw new RangeError('Unknown budget preset');
     const tokens = options.budgetTokens ?? presets[options.preset];
     const byteLimit = options.budgetBytes ?? options.budget;
-    const mode = tokens !== undefined || options.budgetBytes !== undefined || options.preset !== undefined;
+    const mode = tokens !== undefined || options.budgetBytes !== undefined || options.preset !== undefined ||
+        options.proceduralFraming === true;
     const budget = count(byteLimit ?? (tokens === undefined ? 700 : Number.MAX_SAFE_INTEGER), 'budget');
     if (!mode) return {budget};
     if (tokens !== undefined) count(tokens, 'budgetTokens');
@@ -64,20 +66,24 @@ export function completesDialogue(origin, neighbor, offset) {
 const layers = ['memoryUnits', 'procedures', 'relations', 'historicalStates', 'l1Episodes', 'l0Profiles'];
 const groups = {memoryUnits: 'Memory', procedures: 'Procedure', relations: 'Relation', historicalStates: 'Previous',
     l1Episodes: 'Observation', l0Profiles: 'Profile'};
-function formatSource(row) {
-    return JSON.stringify([row.sourceId, iso(row.occurredAt), row.speaker, row.text, ...(row.supersededBy ? ['superseded'] : [])]);
+function contextJson(values, options) {
+    const json = JSON.stringify(values);
+    return options?.proceduralFraming ? escapeTokenMarkers(json) : json;
 }
-export function formatDerived(row, group) {
+export function formatDerived(row, group, options) {
+    if (group === 'procedures' && options?.proceduralFraming === true) return formatProceduralDirective(row, options);
     const interval = row.eventTime ? ' Event ' + iso(row.eventTime.from) + '…' + iso(row.eventTime.to) :
         row.validFrom == null ? '' : ' From ' + iso(row.validFrom) + (row.validTo == null ? '' : ' until ' + iso(row.validTo));
-    return groups[group] + interval + ' ' + JSON.stringify([row.content, row.sourceIds]);
+    return groups[group] + interval + ' ' + contextJson([row.content, row.sourceIds], options);
 }
 
 // Charge exactly the string delivered to the reader, including dates, labels,
 // citations and punctuation. Preserve source offsets when growing an excerpt.
-export function renderContext(pack, {state, primaryIds, neighborIds, limits, order, grow = false, gated = false}) {
+export function renderContext(pack, {state, primaryIds, neighborIds, limits, order, grow = false, gated = false, options}) {
     const {tokens = Infinity, budget, countTokens} = limits;
     const lines = [], sources = new Map(), keep = new Set();
+    const formatSource = row => contextJson([row.sourceId, iso(row.occurredAt), row.speaker, row.text,
+        ...(row.supersededBy ? ['superseded'] : [])], options);
     const fits = text => bytes(text) <= budget && countTokens(text) <= tokens;
     const append = line => {
         if (!fits([...lines, line].join('\n'))) return false;
@@ -111,7 +117,7 @@ export function renderContext(pack, {state, primaryIds, neighborIds, limits, ord
     function admit(record, reserve) {
         const {row, group} = record;
         if (keep.has(row) || gated && !row.sourceIds.every(id => sources.has(id))) return;
-        const line = formatDerived(row, group);
+        const line = formatDerived(row, group, options);
         const portion = [...derivedLines, line].join('\n');
         if (reserve && (bytes(portion) > budget * 0.20 || countTokens(portion) > tokens * 0.20)) return;
         if (append(line)) { keep.add(row); derivedLines.push(line); }
@@ -185,7 +191,7 @@ export function renderContext(pack, {state, primaryIds, neighborIds, limits, ord
         const delivered = new Set([...pack.l2Evidence, ...pack.historicalStates].map(row => row.sourceId));
         for (const {group, row} of records) if (keep.has(row) && !row.sourceIds.every(id => delivered.has(id))) {
             keep.delete(row);
-            lines.splice(lines.indexOf(formatDerived(row, group)), 1);
+            lines.splice(lines.indexOf(formatDerived(row, group, options)), 1);
             pack[group] = pack[group].filter(record => record !== row);
         }
     }

@@ -275,12 +275,22 @@ export function feedbackIndex(active, units) {
     return index;
 }
 
-export function utilityView(unit, index, scopeContext) {
+// A 95% Wilson interval uses observed outcomes only. The utility prior and
+// fractional rewards are not extra successes or trials.
+function wilsonLowerBound(successes, n) {
+    if (!successes) return 0;
+    const z = 1.96, p = successes / n;
+    return (successes + z * z / 2 - z * Math.sqrt(successes * (1 - p) + z * z / 4)) / (n + z * z);
+}
+
+export function utilityView(unit, index, scopeContext, active) {
     const observations = index.get(unit.id) ?? [];
     // Two prior observations centered on the unit's authored utility, plus its demonstrated outcome.
     const priorWeight = unit.outcome ? 3 : 2;
     const priorReward = 2 * unit.utility + (unit.outcome === 'success' ? 1 : unit.outcome === 'mixed' ? 0.5 : 0);
     let globalSum = priorReward, scopedSum = priorReward, scopedCount = 0, successes = 0, latest;
+    let scopedSuccesses = 0, failure;
+    const newer = (row, prior) => !prior || row.time > prior.time || row.time === prior.time && row.seq >= prior.seq;
     for (const row of observations) {
         globalSum += row.reward;
         successes += Number(row.success);
@@ -288,13 +298,55 @@ export function utilityView(unit, index, scopeContext) {
             matchScope(row.scope, scopeContext).compatible) {
             scopedSum += row.reward;
             scopedCount++;
+            if (row.success) scopedSuccesses++;
+            else if (row.reason && newer(row, failure)) failure = row;
         }
-        if (!latest || row.time > latest.time || row.time === latest.time && row.seq >= latest.seq) latest = row;
+        if (newer(row, latest)) latest = row;
     }
     const globalUtility = globalSum / (priorWeight + observations.length);
     const scopeUtility = scopedSum / (priorWeight + scopedCount);
     const effectiveUtility = scopeContext ? scopeUtility : globalUtility;
-    return {effectiveUtility, feedbackStats: {successCount: successes, failureCount: observations.length - successes,
-        scopeCount: scopedCount, scopeUtility, globalUtility, lastOutcome: latest ? (latest.success ? 'success' : 'failure') : unit.outcome ?? null},
-        cautionary: effectiveUtility < 0.4};
+    const cautionary = effectiveUtility < 0.4;
+    const wilsonLower = wilsonLowerBound(scopedSuccesses, scopedCount);
+    const confidenceTier = cautionary || unit.outcome === 'failure' ? 'cautionary' :
+        !scopedCount ? 'unverified' : wilsonLower >= 0.5 ? 'proven' : 'emerging';
+    const failureReason = confidenceTier === 'cautionary' && unit.kind === 'procedure' &&
+        (active?.get(unit.sourceIds[0])?.metadata.trajectory?.failureReason ?? failure?.reason);
+    return {effectiveUtility, cautionary, wilsonLower, sampleCount: scopedCount, confidenceTier,
+        ...(failureReason && {failureReason}), feedbackStats: {successCount: successes, failureCount: observations.length - successes,
+            scopeCount: scopedCount, scopeUtility, globalUtility, lastOutcome: latest ? (latest.success ? 'success' : 'failure') : unit.outcome ?? null}};
+}
+
+export function formatProceduralDirective(row, {scopeContext = {}, chinese = false} = {}) {
+    const label = (en, zh) => chinese ? zh : en;
+    const line = text => (text + ' ' + JSON.stringify(row.sourceIds)).replace(/[\r\n]+/gu, ' ').replaceAll('<|', '\\u003c|');
+    const strategy = describe(row.strategy ?? row.content);
+    if (row.status === 'stale' || row.needsVerification) {
+        return line(label('[STALE PROCEDURE — DO NOT EXECUTE WITHOUT REPAIR] ', '[流程已过期，修复前禁止执行] ') + strategy);
+    }
+    if (row.outcome === 'failure' || row.cautionary || row.confidenceTier === 'cautionary') {
+        // A legacy failed trajectory can have the failure reason stored as
+        // its antiPattern. Show the failed action separately in that case.
+        const reason = describe(row.failureReason ?? label('Not recorded', '未记录'));
+        const avoid = row.antiPattern && row.antiPattern !== reason ? row.antiPattern : strategy;
+        return line(label('[ANTI-PATTERN GUARDRAIL — AVOID] Avoid: ', '[失败警示] 避免：') + avoid +
+            label(' | Failure reason: ', ' | 失败原因：') + reason);
+    }
+    const conditions = row.scopeConditions ?? {};
+    const matched = matchScope(conditions, scopeContext).compatible && Object.entries(conditions).every(([key, rule]) =>
+        Object.hasOwn(scopeContext, key) || rule === '*' || rule?.$exists === false);
+    const scope = matched ? label('MATCHED', '匹配') : label('CHECK ', '请核对 ') + describe(conditions);
+    const utility = (row.effectiveUtility ?? row.utility ?? 0.5).toFixed(2);
+    const n = row.sampleCount ?? 0;
+    const verified = matched && (row.outcome === 'success' || row.confidenceTier === 'proven' || row.wilsonLower > 0);
+    const title = verified ? label('VERIFIED PROCEDURE', '已验证流程') : label('PROCEDURE — VERIFY FIRST', '待验证流程');
+    const header = '[' + title + label(' | status=fresh | scope=', ' | 状态=有效 | 适用范围=') + scope +
+        label(' | utility=', ' | 效用=') + utility + ' (n=' + n + ')] ';
+    // Fast consolidation uses the steps themselves when no strategy was named.
+    const summary = Array.isArray(row.strategy) && sameData(row.strategy, row.steps) ? row.content.split('\n', 1)[0] : strategy;
+    const parts = [label('Strategy: ', '策略：') + summary];
+    if (row.steps?.length) parts.push(label('Steps: ', '步骤：') + row.steps.map((step, i) => (i + 1) + '. ' + step).join(' '));
+    if (row.verificationChecks?.length) parts.push(label('Checks: ', '检查：') + row.verificationChecks.join(', '));
+    if (row.antiPattern) parts.push(label('Avoid: ', '避免：') + row.antiPattern);
+    return line(header + parts.join(' | '));
 }

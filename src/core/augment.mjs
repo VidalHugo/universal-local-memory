@@ -43,13 +43,13 @@ function addEvolution(projection, scores, query, propose) {
     }
 }
 
-export function augmentEvidence({state, keys, prepared, projection, chosen, weights, queryVector, limit, clock, query, history}) {
+export function augmentEvidence({state, keys, prepared, projection, chosen, weights, queryVector, ann, limit, clock, query, history}) {
     const items = new Map(projection.items.flatMap(item => {
         const key = derivedKey(item.row);
         return key ? [[key, item]] : [];
     }));
     const vectorFor = passage => keys.vectors.get(passage.id)?.[passage.index];
-    const ranked = prepared && rankEvidence(prepared, {queryVector, vectorFor, limit: 10, graph: false});
+    const ranked = prepared && rankEvidence(prepared, {queryVector, vectorFor, ann, limit: 10, graph: false});
     const hits = (ranked ? selectEvidence(ranked) : []).filter(hit => {
         if (hit.matches.length) return true;
         const vector = vectorFor(hit.passage);
@@ -101,5 +101,5 @@ export function augmentEvidence({state, keys, prepared, projection, chosen, weig
         if (next.validFrom > state.asOf) continue;
         for (const id of old.sourceIds) if (!activeSources.has(id)) obsolete.set(id, next.id);
     }
-    return {chosen: top, scores, obsolete};
+    return {chosen: top, scores, obsolete, usedAnn: ranked?.usedAnn};
 }

@@ -114,6 +114,15 @@ export class HnswIndex {
         return id !== undefined && !this.#deleted.has(id);
     }
 
+    // Restore the exact-search map without reading a second copy of the
+    // entire vector log or exposing mutable graph nodes.
+    *entries() {
+        for (const [key, id] of this.#ids) if (!this.#deleted.has(id)) {
+            const {values, norm} = this.#nodes[id];
+            yield [key, {values: values.slice(), norm}];
+        }
+    }
+
     // Pruning can leave asymmetric edges. Track inbound links so replacing a
     // vector only touches its neighborhood, even if it moved across clusters.
     #unlink(id) {
@@ -202,7 +211,9 @@ export class HnswIndex {
         checkVector(query, this.#dimensions);
         count(k, 'k');
         const threshold = annThreshold(exactThreshold ?? this.#options.exactThreshold);
-        const ef = Math.max(k, positive(efSearch ?? this.#options.efSearch, 'efSearch'));
+        // One spare candidate detects a tie crossing the requested cutoff
+        // even for the large k used by the retrieval engine.
+        const ef = Math.max(k + 1, positive(efSearch ?? this.#options.efSearch, 'efSearch'));
         const allowed = filter instanceof Set ? key => filter.has(key) : filter;
         if (allowed !== undefined && typeof allowed !== 'function') throw new TypeError('Expected a Set or predicate filter');
         if (typeof minScore !== 'number' || Number.isNaN(minScore)) throw new TypeError('Invalid minScore');
@@ -212,7 +223,7 @@ export class HnswIndex {
             if (!scores.has(id)) scores.set(id, cosine(query, this.#nodes[id]));
             return scores.get(id);
         };
-        const direct = filter instanceof Set && filter.size <= Math.max(threshold, k * 4);
+        const direct = filter instanceof Set && filter.size <= Math.max(threshold, k);
         const exact = () => {
             const results = [];
             for (const key of direct ? filter : this.#ids.keys()) {
@@ -239,7 +250,7 @@ export class HnswIndex {
                 for (const other of this.#nodes[id].links[0]) if (near.has(other)) links++;
             }
             const sparse = links < k * Math.min(ef, M) / 4;
-            if (sparse || hits.length < Math.min(ef / 2, k * 2)) {
+            if (sparse || hits.length < Math.max(k, Math.min(ef / 2, k * 2))) {
                 width *= sparse ? 3 : 2;
                 candidates = beam(this.#nodes, start, 0, width, score);
                 hits = candidates.filter(eligible);

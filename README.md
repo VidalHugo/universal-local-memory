@@ -199,14 +199,23 @@ const {engine, close} = await createMemory({
 try {
   await engine.observeSessions();
   while (await engine.indexPending({batchSize: 96})) {}
+  await engine.warmIndexes();
   const pack = await engine.recall('Summarize all billing changes in order.', {
     budgetTokens: 16000,
   });
-  console.log(pack.contextText, pack.trace.hyper);
+  console.log(pack.contextText, pack.trace.hyper, pack.trace.vectorIndex);
 } finally {
   await close();
 }
 ```
+
+#### Vector search, restart caches and procedures
+
+`indexPending()` persists separate HNSW graphs for passage and fact-key vectors once each exceeds 256 spans. Search applies the branch, reader and time filters before admitting hits. Use `recall(query, {ann: false})` for an exact Int8 comparison. The selected path appears in `pack.trace.vectorIndex`.
+
+`warmIndexes(scope)` also builds small graphs, caches statistics and stores the procedure dependency graph. It uses existing embeddings and makes no encoder calls. It returns `annVectors`, `keyAnnVectors`, `statsCached` and `procedureGraphCached`. The two counts cover the namespace and encoder. Statistics and procedures are scoped to the branch, principal and time interval. Pass `persistCache: false` to `stats()` or `listStaleProcedures()` to skip automatic writeback.
+
+`fast-v3` and `hyper-v2` label successful procedures, failure guardrails and stale procedures in the reader context. Set `proceduralFraming` explicitly to override this behavior. `sampleCount` and the 95% Wilson lower bound use matching feedback only. A lower bound of at least 0.5 earns the `proven` tier unless the procedure is cautionary.
 
 ### 3. 10-Tool MCP Server (Claude Code · Codex · Cursor)
 
@@ -304,7 +313,7 @@ Full versioned citations and source references live in [`bench/oss-capabilities.
 We publish limitations alongside our strengths:
 
 - **Small local readers under-utilize delivered evidence**: With a local 7B reader (`qwen2.5:7b`), Stage 4 procedural execution succeeded on only 2/15 live tasks despite the engine retrieving the right procedure in 15/15 tasks (ranked #1 in 13/15) because the 7B model abstained 11 times. Stronger readers (`gpt-4o`, `gpt-5-mini`) unlock the full retrieval headroom.
-- **Cold-read scans on large branches**: First-read dependency graph projection (`listStaleProcedures`) and `stats()` byte estimation scan visible branch views. Persistent incremental graph indexing is next on the roadmap.
+- A cache miss rebuilds the branch projection. On a hit, `stats()` still lists branch names and `listStaleProcedures()` returns a copy of the stale rows. Reopening an HNSW graph reads its serialized nodes and edges. Only newer vector log entries need insertion.
 - **Multi-session counting ceiling**: Even at 93.4% Overall / 94.4% Macro on LongMemEval-S, the remaining 33 misses are concentrated in `multi-session` enumeration (16/33) where an LLM must sum items scattered across 4–6 sessions; structured entity-counter materialization and higher-capacity observers can push this even further.
 
 ---

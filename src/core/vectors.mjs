@@ -1,3 +1,6 @@
+// Raw events and generated keys both have one part in RetrievalIndex.
+export const vectorSpanKey = (id, index) => JSON.stringify([id, 0, index]);
+
 export function packVector(vector) {
     if (!vector?.length) throw new Error('Empty embedding');
     let peak = 0;

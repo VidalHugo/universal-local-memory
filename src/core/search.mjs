@@ -1,4 +1,5 @@
-import {cosine} from './vectors.mjs';
+import {annThreshold} from './ann.mjs';
+import {cosine, vectorSpanKey} from './vectors.mjs';
 import {indexPassages, textFeatures} from './text.mjs';
 import {temporalPlan} from './temporal.mjs';
 import {personalizedPageRank} from './ppr.mjs';
@@ -38,7 +39,7 @@ export class RetrievalIndex {
         const rows = [];
         for (const [part, input] of parts.entries()) {
             for (const [index, span] of (input.passages ?? indexPassages(input.text)).entries()) {
-                const key = JSON.stringify([id, part, index]);
+                const key = part === 0 ? vectorSpanKey(id, index) : JSON.stringify([id, part, index]);
                 const terms = new Map(span.terms);
                 if (extra) for (const [term, [frequency, boost]] of extra) {
                     const prior = terms.get(term);
@@ -79,12 +80,37 @@ export class RetrievalIndex {
         return candidates;
     }
 
-    prepare(query, {allowed, temporal, referenceTime, preferRole} = {}) {
-        const clock = temporalPlan(query, temporal, referenceTime);
+    #rows(allowed, clock) {
         const small = allowed && allowed.size < this.#sources.size / 2;
         const pool = small ? [...allowed.keys()].flatMap(id => this.#sources.get(id) ?? []) : [...this.#passages.values()];
-        const rows = pool.filter(row => (small || !allowed || allowed.has(row.id)) && clock.allows(row))
+        return pool.filter(row => (small || !allowed || allowed.has(row.id)) && (!clock || clock.allows(row)))
             .sort((a, b) => a.seq - b.seq || a.part - b.part || a.start - b.start);
+    }
+
+    #postings(byKey) {
+        const intersect = set => {
+            if (!set) return [];
+            return byKey.size < set.size ? [...byKey.keys()].filter(key => set.has(key)) : [...set].filter(key => byKey.has(key));
+        };
+        const allowedPhrases = new Map();
+        const phrase = term => {
+            if (!allowedPhrases.has(term)) allowedPhrases.set(term, intersect(this.#phrases.get(term)));
+            return allowedPhrases.get(term);
+        };
+        return {phrase, word: term => intersect(this.#words.get(term))};
+    }
+
+    // Five-way fusion computes BM25 across all views. Build just its scoped
+    // span map and postings, without running a separate empty query per view.
+    postingView(allowed, project) {
+        const byKey = new Map();
+        for (const row of this.#rows(allowed)) byKey.set(row.key, project(row));
+        return {byKey, ...this.#postings(byKey)};
+    }
+
+    prepare(query, {allowed, temporal, referenceTime, preferRole} = {}) {
+        const clock = temporalPlan(query, temporal, referenceTime);
+        const rows = this.#rows(allowed, clock);
         const byKey = new Map(rows.map(row => [row.key, row]));
         const position = new Map(rows.map((row, i) => [row.key, i]));
         const average = rows.reduce((n, row) => n + row.length, 0) / Math.max(1, rows.length);
@@ -95,12 +121,9 @@ export class RetrievalIndex {
             return terms.size && [...terms.keys()].every(term => queryTerms.has(term));
         }));
         const weights = new Map(), sparse = new Map();
-        const intersect = set => {
-            if (!set) return [];
-            return byKey.size < set.size ? [...byKey.keys()].filter(key => set.has(key)) : [...set].filter(key => byKey.has(key));
-        };
+        const {phrase, word} = this.#postings(byKey);
         for (const [term, [, importance]] of queryTerms) {
-            const keys = intersect(this.#words.get(term));
+            const keys = word(term);
             if (!keys.length) continue;
             const frequency = keys.length;
             const idf = Math.log1p((rows.length - frequency + 0.5) / (frequency + 0.5));
@@ -119,24 +142,47 @@ export class RetrievalIndex {
             return {passage, score: score * (preferRole && passage.role === preferRole ? 1.10 : 1) *
                 (speakers.has(passage.speaker) ? 1.15 : 1)};
         }).sort(ordered);
-        const allowedPhrases = new Map();
-        const phrase = term => {
-            if (!allowedPhrases.has(term)) allowedPhrases.set(term, intersect(this.#phrases.get(term)));
-            return allowedPhrases.get(term);
-        };
-        const word = term => intersect(this.#words.get(term));
         return {query, rows, byKey, position, weights, lexical, phrase, word, clock, speakers, preferRole};
     }
 }
 
-function denseRanks(view, queryVector, vectorFor, external) {
-    let rows = [];
-    if (queryVector && vectorFor) {
+// The same ANN can serve many branches and principals. Only the caller's
+// scoped passage keys may compete for seats in the shortlist.
+export function annCandidates(ann, query, allowedKeys, width) {
+    if (!ann || !query || ann.dimensions !== query.values.length ||
+        ann.size <= annThreshold() || allowedKeys.size <= annThreshold()) return null;
+    return ann.search(query, Math.max(width * 2, 128), {filter: allowedKeys});
+}
+
+export function denseFloor(rows, usedAnn) {
+    // An ANN shortlist is the upper tail. Its median is not a background
+    // similarity estimate. Keep strong matches relative to the best hit.
+    if (usedAnn) return Math.max(0.05, (rows[0]?.score ?? 0) * 0.45);
+    const median = rows[Math.floor(rows.length / 2)]?.score ?? 0;
+    const upper = rows[Math.floor(rows.length / 4)]?.score ?? median;
+    return Math.max(0, median + (upper - median) * 0.5);
+}
+
+function denseRanks(view, queryVector, vectorFor, external, ann, width) {
+    const rows = [], denseScores = new Map();
+    let hits;
+    if (ann && queryVector && view.rows.length > annThreshold()) {
+        const allowed = new Set();
+        for (const row of view.rows) if (!ann.has || ann.has(row.key)) allowed.add(row.key);
+        hits = annCandidates(ann, queryVector, allowed, width);
+    }
+    function add(passage, score) {
+        if (score > (denseScores.get(passage.id) ?? -Infinity)) denseScores.set(passage.id, score);
+        const bias = view.preferRole && view.preferRole === passage.role ? 0.025 : view.speakers.has(passage.speaker) ? 0.02 : 0;
+        rows.push({passage, score: score + bias});
+    }
+    if (hits) {
+        for (const {key, score} of hits) add(view.byKey.get(key), score);
+    } else if (queryVector && vectorFor) {
         for (const passage of view.rows) {
             const vector = vectorFor(passage);
             if (!vector || vector.values.length !== queryVector.values.length) continue;
-            const bias = view.preferRole && view.preferRole === passage.role ? 0.025 : view.speakers.has(passage.speaker) ? 0.02 : 0;
-            rows.push({passage, score: cosine(queryVector, vector) + bias});
+            add(passage, cosine(queryVector, vector));
         }
     } else if (external?.length) {
         const bySource = new Map(external.map(hit => [hit.source, hit]));
@@ -146,11 +192,10 @@ function denseRanks(view, queryVector, vectorFor, external) {
         }
     }
     rows.sort(ordered);
-    const median = rows[Math.floor(rows.length / 2)]?.score ?? 0;
-    const upper = rows[Math.floor(rows.length / 4)]?.score ?? median;
-    const floor = Math.max(0, median + (upper - median) * 0.5);
+    const usedAnn = Boolean(hits), floor = denseFloor(rows, usedAnn);
     const selected = rows.filter(row => row.score >= floor && row.score > 0).slice(0, caps);
-    return selected.map(row => ({...row, score: Math.max(0.01, row.score - floor)}));
+    const dense = selected.map(row => ({...row, score: Math.max(0.01, row.score - floor)}));
+    return {dense, denseScores, usedAnn};
 }
 
 function facetsFor(view) {
@@ -227,10 +272,10 @@ export function selectEvidence(ranking, externalScores) {
     return chosen;
 }
 
-export function rankEvidence(view, {queryVector, vectorFor, semantic, limit = 6, adaptive = false, graph = true, walk = true,
+export function rankEvidence(view, {queryVector, vectorFor, semantic, ann, limit = 6, adaptive = false, graph = true, walk = true,
     temporalRoute = true} = {}) {
     const lexical = view.lexical;
-    const dense = denseRanks(view, queryVector, vectorFor, semantic);
+    const {dense, denseScores, usedAnn} = denseRanks(view, queryVector, vectorFor, semantic, ann, limit);
     const important = [...view.weights].filter(([, weight]) => weight >= 0.8).sort((a, b) => b[1] - a[1]).slice(0, 7);
     const support = important.reduce((n, [, weight]) => n + weight, 0);
     const matched = important.reduce((n, [term, weight]) => n + (lexical[0]?.passage.terms.has(term) ? weight : 0), 0);
@@ -266,7 +311,7 @@ export function rankEvidence(view, {queryVector, vectorFor, semantic, limit = 6,
     const heads = new Set(lexical.slice(0, 5).map(row => row.passage.id));
     const bridge = linked.slice(0, 12).some(row => row.via === 'bridge' && !heads.has(row.passage.id));
     const deep = view.clock.windows.length > 1 || facets.length >= 2 || view.speakers.size > 1 || view.weights.size >= 5 && bridge;
-    return {candidates, weights: view.weights, speakers: view.speakers,
+    return {candidates, weights: view.weights, speakers: view.speakers, denseScores, usedAnn,
         plan: {limit: adaptive && !deep ? Math.min(3, limit) : limit, deep, rounds: graph && walk ? rounds : 0, breadth,
             denseWeight,
             channels: {lexical: lexical.length, dense: dense.length, graph: linked.length, temporal: temporal.length}}};

@@ -194,12 +194,21 @@ const {engine, close} = await createMemory({
 try {
   await engine.observeSessions();
   while (await engine.indexPending({batchSize: 96})) {}
+  await engine.warmIndexes();
   const pack = await engine.recall('按时间顺序总结账单系统的所有变更。', {budgetTokens: 16000});
-  console.log(pack.contextText, pack.trace.hyper);
+  console.log(pack.contextText, pack.trace.hyper, pack.trace.vectorIndex);
 } finally {
   await close();
 }
 ```
+
+#### 向量检索、重启缓存和程序记忆
+
+`indexPending()` 分别统计原文和事实键的向量片段。单个索引超过 256 个片段后，自动构建并保存 HNSW 图。候选结果受分支、读者权限和时间范围限制。用 `recall(query, {ann: false})` 做精确 Int8 对照，实际检索路径见 `pack.trace.vectorIndex`。
+
+`warmIndexes(scope)` 也会为小语料建图，同时保存分支统计和程序依赖图。它只使用已有向量，不调用编码器。返回值中的 `annVectors` 和 `keyAnnVectors` 统计该命名空间和编码器下的片段数，`statsCached` 和 `procedureGraphCached` 表示当前分支、读者和时间视图的缓存状态。调用 `stats()` 或 `listStaleProcedures()` 时传入 `persistCache: false` 可关闭自动回写。
+
+`fast-v3` 和 `hyper-v2` 默认在阅读上下文中区分成功步骤、失败警示和过期流程。可用 `proceduralFraming` 显式开关。样本数 `sampleCount` 和 95% Wilson 下界只计入适用范围匹配的反馈。除需警示的流程外，下界达到 0.5 时，置信等级为 `proven`。
 
 ### 3. 10 工具 MCP Server（Claude Code · Codex · Cursor）
 
@@ -252,7 +261,7 @@ print(request("recall", {"query": "我的门禁卡在哪？"})["l2Evidence"][0][
 ## 诚实局限与下一步路线
 
 - **本地 7B 小阅读器尚未吃满检索上限**：例如 Stage 4 程序性实测中引擎 15/15 命中正确方案（13/15 排首位），但本地 7B 阅读器过于保守弃答 11 次；搭配强阅读器后检索上限才能充分释放。
-- **大分支冷启动图扫描**：首次 `listStaleProcedures()` 和 `stats()` 逻辑体积估算仍需扫描可见分支视图，后续将补齐持久化增量图索引。
+- 缓存未命中时仍需重算分支视图。命中后，`stats()` 仍会读取最新分支名，`listStaleProcedures()` 会复制返回的过期条目。重开 HNSW 图需要反序列化节点和边，只有新增向量日志需要重新插入。
 - **多会话计数与汇总天花板**：即使 LongMemEval-S 已达 93.4% Overall / 94.4% Macro，剩余 33 道错题中仍有 16 道集中在跨 4–6 会话的 `multi-session` 计数汇总，引入结构化实体计数器与更强观察器仍有进一步拔高空间。
 
 ---

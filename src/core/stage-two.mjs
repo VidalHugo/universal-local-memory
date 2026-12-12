@@ -85,7 +85,7 @@ export async function recallFive({query, plan, stage, state, keys, visible, merg
     const order = options.temporal === false ? undefined : options.temporal?.order ?? plan.order;
     const temporal = options.temporal === false ? false : {...options.temporal, order};
     const args = {state: {...state, evidence: merged.evidence, asOf: scope.asOf}, keys, projection: visible, plan,
-        temporal, referenceTime, history, limit: width, graph: options.graph !== false,
+        temporal, referenceTime, history, limit: width, graph: options.graph !== false, ann: options.ann,
         archivePrefilter: gated && options.archivePrefilter !== false,
         sessions: options.sessionDiversity ? policy : undefined, adaptiveDepth: options.adaptiveDepth};
     const retrieve = (queries, queryVectors) => retrieveFiveWays({...args, queries, queryVectors});
@@ -94,6 +94,7 @@ export async function recallFive({query, plan, stage, state, keys, visible, merg
     // vector, adding only the requested numeric keys to the sparse search.
     const first = retrieve(signals?.ordinals.length ? queries.with(0, queries[0] + ' ' + signals.ordinals.join(' ')) :
         queries, queryVectors);
+    trace.vectorIndex = first.usedAnn ? 'hnsw-int8' : 'exact-int8';
     if (first.archiveCandidates !== undefined) trace.archiveCandidates = first.archiveCandidates;
     const rankOpts = {trace, reranker: stage !== 'S2-B' && options.rerank !== false ? reranker : undefined,
         timeoutMs: options.rerankTimeoutMs ?? 15000, signal: options.signal};
@@ -119,6 +120,7 @@ export async function recallFive({query, plan, stage, state, keys, visible, merg
                 signal.throwIfAborted();
                 return retrieve(directed, vectors);
             }, options.hopTimeoutMs ?? 5000, options.signal);
+            if (second.usedAnn) trace.vectorIndex = 'hnsw-int8';
             trace.hops++;
             if (options.explain) trace.bridgeQueries = directed;
             const firstById = new Map(ranked.map(row => [row.id, row]));
@@ -213,7 +215,8 @@ export async function recallFive({query, plan, stage, state, keys, visible, merg
     if (customPacking) await renderRoleContext(pack, {state, primary, primaryIds, neighborIds, clock, plan, query,
         weights: first.weights, summaries: merged.summaries, referenceTime, limits, order, options,
         denseScores: first.denseScores, reranker: rankOpts.reranker, rankTrace: trace, signals});
-    else if (limits.countTokens) renderContext(pack, {state: augmentedState, primaryIds, neighborIds, limits, order, grow: stage === 'S2-D' || gated, gated});
+    else if (limits.countTokens) renderContext(pack, {state: augmentedState, primaryIds, neighborIds, limits, order,
+        grow: stage === 'S2-D' || gated, gated, options});
     else if (order) pack.l2Evidence.sort((a, b) => (order === 'asc' ? 1 : -1) *
         (a.occurredAt - b.occurredAt || augmentedState.known.get(a.sourceId).seq - augmentedState.known.get(b.sourceId).seq));
     Object.assign(pack.trace, trace, {primarySourceIds: primaryIds, limit, stage,

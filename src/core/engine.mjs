@@ -24,7 +24,7 @@ import {assistReader} from './abstention-threshold.mjs';
 import {ingestTrajectory, consolidateProcedures, recordFeedback, feedbackIndex, utilityView, matchScope} from './procedural.mjs';
 import {procedureDependencyView, listStaleProcedures, repairStaleProcedures} from './procedural-repair.mjs';
 import {checkRecallOptions, recallScopedUnits} from './scoped-recall.mjs';
-import {readStats, readTimeline} from './inspection.mjs';
+import {advanceWindowProgress, readStatsCached, readTimeline, warmStats} from './inspection.mjs';
 import {groundRecall, renderRoleContext} from './role-packing.mjs';
 import {diversify, sessionPolicy} from './session-retrieval.mjs';
 import {temporalPlan} from './temporal.mjs';
@@ -53,6 +53,7 @@ function recallOptions(input, factory) {
         options.temporalHeaders ??= true;
     }
     if (next) {
+        options.proceduralFraming ??= true;
         options.evidenceLedger ??= true;
         options.assistantFullReveal ??= true;
         options.bridgeExpansion ??= true;
@@ -129,7 +130,7 @@ export class MemoryEngine {
     }
 
     listStaleProcedures(options = {}) {
-        return listStaleProcedures(this.#storage, {...scopeOf(options, this.#now()), procedural: true});
+        return listStaleProcedures(this.#storage, {...scopeOf(options, this.#now()), procedural: true}, options);
     }
 
     repairStaleProcedures(options = {}) {
@@ -298,21 +299,37 @@ export class MemoryEngine {
 
     async stats(options = {}) {
         const scope = scopeOf(options, this.#now());
-        return this.#storage.transaction('readonly', async tx => {
-            const model = this.#model();
-            const state = model ? await this.#index.read(tx, scope, model) : await view(tx, scope);
-            const stats = await readStats(tx, state, scope);
-            if (this.#pipeline) {
-                const progress = partitionKey(scope.key, this.#pipeline.id, 'graph');
-                const completed = new Set((await tx.list('consolidationProgress', progress)).map(row => row.key));
-                stats.pendingWindows = this.#pipeline.plan([...state.active.values()], completed).length;
+        return readStatsCached(this.#storage, scope, options, this.#statsConfig(scope));
+    }
+
+    #statsConfig(scope) {
+        const model = this.#model();
+        return {model, pipeline: this.#pipeline, index: this.#index, pendingIds: async (tx, state) => {
+            const raw = [], keys = [];
+            for (const job of pendingVectors(await this.#vectorInput(tx, scope, model, state))) {
+                (job.augmented ? keys : raw).push(job.id);
             }
-            if (model) {
-                const input = await this.#vectorInput(tx, scope, model, state);
-                stats.pendingVectors = 0;
-                for (const job of pendingVectors(input)) stats.pendingVectors++;
-            }
-            return stats;
+            return [raw, keys];
+        }};
+    }
+
+    async #updateIndexes(work) {
+        try {
+            return await this.#storage.transaction('readwrite', work);
+        } catch (error) {
+            // The live graph may already have accepted the uncommitted batch.
+            this.#index.clear();
+            throw error;
+        }
+    }
+
+    async warmIndexes(options = {}) {
+        const scope = scopeOf(options, this.#now()), model = this.#model();
+        return this.#updateIndexes(async tx => {
+            const annVectors = model ? await this.#index.persistAnn(tx, scope.namespace, model) : 0;
+            const keyAnnVectors = model ? await this.#index.persistAnn(tx, scope.namespace, keyModel(model)) : 0;
+            await warmStats(tx, scope, options, this.#statsConfig(scope));
+            return {annVectors, keyAnnVectors, statsCached: true, procedureGraphCached: true};
         });
     }
 
@@ -379,6 +396,7 @@ export class MemoryEngine {
                 for (const {window} of pending) for (const part of window) if (part.target) {
                     await tx.put('consolidationProgress', progress, part.key, true);
                 }
+                await advanceWindowProgress(tx, scope, progress, this.#pipeline, state);
                 usage.committedWindows += pending.length;
             });
             const failure = results.find(result => result.status === 'rejected');
@@ -413,7 +431,7 @@ export class MemoryEngine {
         if (!Array.isArray(vectors) || vectors.length !== texts.length) throw new Error('Incomplete embedding batch');
         const packed = vectors.map(packVector);
         if (packed.some(vector => vector.values.length !== packed[0].values.length)) throw new Error('Inconsistent embedding dimensions');
-        return this.#storage.transaction('readwrite', async tx => {
+        return this.#updateIndexes(async tx => {
             const {active, vectors, keys, keyIds} = await this.#vectorInput(tx,
                 scopeOf({...options, asOf: undefined, knownAt: undefined}, this.#now()), model);
             let offset = 0;
@@ -424,8 +442,11 @@ export class MemoryEngine {
                 if (eligible) (job.augmented ? derived : records).push({id: job.id, vectors: packed.slice(offset, end)});
                 offset = end;
             }
-            await appendVectors(tx, scope.namespace, model, records);
-            await appendVectors(tx, scope.namespace, keyModel(model), derived);
+            for (const [name, batch] of [[model, records], [keyModel(model), derived]]) {
+                if (!batch.length) continue;
+                await appendVectors(tx, scope.namespace, name, batch);
+                await this.#index.persistAnn(tx, scope.namespace, name, batch);
+            }
             return records.length + derived.length;
         });
     }
@@ -508,7 +529,7 @@ export class MemoryEngine {
             visible = {...visible, items: visible.items.filter(({row}) => !row.observation &&
                 (!enhanced || row.sourceIds.every(id => state.known.has(id))))};
             if (scope.procedural || state.active.values().some(event => event.metadata.memoryType === 'feedback') ||
-                merged.units.some(isLearnedProcedure)) {
+                merged.units.some(row => isLearnedProcedure(row) || options.proceduralFraming && row.kind === 'procedure')) {
                 let dependencies = merged;
                 if (!scope.procedural && state.spans.length > 1) {
                     const frozen = {...scope, procedural: true};
@@ -556,12 +577,16 @@ export class MemoryEngine {
         }
         const vectorFor = passage => state.vectors.get(passage.id)?.[passage.index];
         const derivedVector = passage => keys.vectors.get(passage.id)?.[passage.index];
-        const vectors = [...prepared.rows.map(vectorFor), ...(augmented?.rows ?? []).map(derivedVector)].filter(Boolean);
+        const hasVectors = dimensions => {
+            const matches = vector => vector && (!dimensions || vector.values.length === dimensions);
+            return prepared.rows.some(row => matches(vectorFor(row))) || augmented?.rows.some(row => matches(derivedVector(row)));
+        };
+        const enabled = model && hasVectors();
         let queryVector, semantic = 'off';
-        if (model && query.trim() && budget && (limit || history) && vectors.length) {
+        if (enabled && query.trim() && budget && (limit || history)) {
             try {
                 queryVector = packVector(await this.#encoder.query(searchQuery));
-                if (!vectors.some(vector => vector.values.length === queryVector.values.length)) throw new Error('Encoder dimensions changed');
+                if (!hasVectors(queryVector.values.length)) throw new Error('Encoder dimensions changed');
                 semantic = 'int8';
             } catch {
                 queryVector = undefined;
@@ -569,18 +594,23 @@ export class MemoryEngine {
             }
         }
         const policy = enhanced && sessionPolicy(plan, limit, options);
-        const rankOptions = {queryVector, vectorFor, limit: policy ? policy.width : limit,
+        const rankOptions = {queryVector, vectorFor, ann: options.ann !== false && state.ann, limit: policy ? policy.width : limit,
             adaptive: !policy && options.adaptive !== false, graph: options.graph !== false,
             temporalRoute: options.temporal !== false};
         const ranking = rankEvidence(prepared, rankOptions);
+        let usedAnn = ranking.usedAnn;
         if (plan?.subQueries.length) {
             const parts = plan.subQueries.filter(text => text !== searchQuery);
-            const encoded = await queryEmbeddings(this.#encoder, parts, model && vectors.length, options.signal);
+            const encoded = await queryEmbeddings(this.#encoder, parts, enabled, options.signal);
             const combined = new Map();
             const rankings = [ranking, ...parts.map((part, i) => rankEvidence(state.index.prepare(part, {
                 allowed: new Set(state.active.keys()), temporal, referenceTime
             }), {...rankOptions, queryVector: encoded[i]}))];
             rankings.forEach((result, i) => {
+                usedAnn ||= result.usedAnn;
+                if (i && options.l1DenseRanking) for (const [id, score] of result.denseScores) {
+                    ranking.denseScores.set(id, Math.max(score, ranking.denseScores.get(id) ?? -Infinity));
+                }
                 for (const [key, weight] of result.weights) ranking.weights.set(key, Math.max(weight, ranking.weights.get(key) ?? 0));
                 result.candidates.forEach((hit, rank) => {
                     const prior = combined.get(hit.passage.id);
@@ -602,12 +632,14 @@ export class MemoryEngine {
         const ordered = selectEvidence(ranking, scores);
         const chosen = options.sessionDiversity ? diversify(ordered, policy.depth, policy, hit => hit.passage.sessionId) :
             policy ? ordered.slice(0, policy.depth) : ordered;
-        const historical = history && state.retired.size ? selectEvidence(rankEvidence(state.index.prepare(searchQuery, {
+        const past = history && state.retired.size ? rankEvidence(state.index.prepare(searchQuery, {
             allowed: state.retired, temporal, referenceTime
-        }), {...rankOptions, limit: 3, adaptive: false})) : [];
+        }), {...rankOptions, limit: 3, adaptive: false}) : null;
+        const historical = past ? selectEvidence(past) : [];
         const withSources = enhanced || merged.evidence === state.active ? state : {...state, known: new Map([...state.known, ...merged.evidence]), asOf: scope.asOf};
         const evolution = options.history === true && visible.states.rows.length > 0;
         const extra = augmented || evolution ? augmentEvidence({state: withSources, keys, prepared: augmented, projection: visible, chosen,
+            ann: options.ann !== false && keys.ann,
             weights: prepared.weights, queryVector, limit: policy ? policy.depth : limit, clock: prepared.clock, query, history: evolution}) : null;
         const pack = recallPack({state: withSources, chosen: extra?.chosen ?? chosen, historical, derived: visible.items,
             derivedScores: extra?.scores, obsolete: extra?.obsolete, nodes: visible.nodes, weights: prepared.weights, query,
@@ -618,6 +650,7 @@ export class MemoryEngine {
                 withSources.known.get(a.sourceId).seq - withSources.known.get(b.sourceId).seq));
         }
         pack.trace.semantic = semantic;
+        pack.trace.vectorIndex = usedAnn || past?.usedAnn || extra?.usedAnn ? 'hnsw-int8' : 'exact-int8';
         pack.trace.plan = ranking.plan;
         pack.trace.reranker = reranker;
         pack.trace.stage = stage;
@@ -626,9 +659,9 @@ export class MemoryEngine {
         pack.trace.primarySourceIds = pack.l2Evidence.map(row => row.sourceId);
         if (enhanced) await renderRoleContext(pack, {state, primary: chosen, primaryIds: pack.trace.primarySourceIds,
             neighborIds: [], clock: prepared.clock, plan, query, weights: prepared.weights, summaries: merged.summaries,
-            referenceTime, limits, order: prepared.clock.order, options, reranker: this.#reranker});
+            referenceTime, limits, order: prepared.clock.order, options, denseScores: ranking.denseScores, reranker: this.#reranker});
         else if (limits.countTokens) renderContext(pack, {state: withSources, primaryIds: pack.trace.primarySourceIds,
-            neighborIds: [], limits, order: prepared.clock.order});
+            neighborIds: [], limits, order: prepared.clock.order, options});
         if (options.evidenceLedger || options.calibratedAbstention) {
             await groundRecall(pack, {query, state, plan, options, referenceTime, limits});
         }
@@ -674,9 +707,10 @@ function projectUnits(visible, merged, state, scope, options) {
         if (options.kinds && !options.kinds.includes(original.kind)) continue;
         let row = original;
         const scoped = row.scopeConditions && Object.keys(row.scopeConditions).length > 0;
-        if (scope.procedural && (row.kind === 'procedure' || scoped) || isLearnedProcedure(row) || feedback.has(row.id)) {
+        if (scope.procedural && (row.kind === 'procedure' || scoped) || options.proceduralFraming && row.kind === 'procedure' ||
+            isLearnedProcedure(row) || feedback.has(row.id)) {
             const match = options.scopeContext ? matchScope(row.scopeConditions ?? {}, options.scopeContext) : {compatible: true, multiplier: 1};
-            row = {...row, ...procedures.get(row.id), ...utilityView(row, feedback, options.scopeContext)};
+            row = {...row, ...procedures.get(row.id), ...utilityView(row, feedback, options.scopeContext, state.active)};
             if (!match.compatible || row.status === 'stale' && !options.includeStale) {
                 for (const id of row.sourceIds) omitted.add(id);
                 continue;

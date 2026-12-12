@@ -5,6 +5,7 @@ import {canonicalGraph, relationConflicts} from './entity-graph.mjs';
 import {partitionKey, timelineRows} from './lineage.mjs';
 import {canRead, count, identifier, isLearnedProcedure, makeEvent, time, visibility} from './model.mjs';
 import {validateProcedureEvent} from './procedural.mjs';
+import {invalidatePersistentIndexes} from './persistent-index.mjs';
 import {visibleProgress, importProgress} from './observer-progress.mjs';
 
 const format = 'universal-memory';
@@ -114,6 +115,7 @@ export async function writeSnapshot(tx, namespace, input) {
             throw new Error('Invalid snapshot parent');
         }
         await tx.put('branches', namespace, row.id, row);
+        await invalidatePersistentIndexes(tx, namespace, row.id);
     }
     let imported = 0;
     for (const row of raw) {

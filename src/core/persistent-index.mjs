@@ -1,4 +1,5 @@
 import {HnswIndex} from './ann.mjs';
+import {branchSpans} from './events.mjs';
 import {partitionKey} from './lineage.mjs';
 import {canRead, count} from './model.mjs';
 
@@ -8,6 +9,26 @@ export async function branchStamp(tx, scope, spans) {
     const versions = await Promise.all(spans.map(async ({branch, end, record}) => [branch, end, record.parentDerivedVersion,
         await tx.get('derivedVersions', '', partitionKey(scope.namespace, branch)) ?? 0]));
     return JSON.stringify([scope.key, scope.principal, versions]);
+}
+
+// Explicit time travel gets its own slot so it cannot evict the current view.
+// A partitionKey is a JSON array and can never end in either suffix.
+export function cacheScope(scope, options) {
+    return options.asOf == null && options.knownAt == null ? scope : {...scope, cacheKey: scope.key + ':history'};
+}
+
+export async function writeIfCurrent(storage, scope, stamp, save) {
+    try {
+        return await storage.transaction('readwrite', async tx => {
+            const spans = await branchSpans(tx, scope);
+            if (await branchStamp(tx, scope, spans) !== stamp) return false;
+            await save(tx, spans);
+            return true;
+        });
+    } catch {
+        // Cache publication is optional, including on read-only storage.
+        return false;
+    }
 }
 
 export function computeTemporalBoundaries(spans, state, layers, scope) {
@@ -32,29 +53,46 @@ export function computeTemporalBoundaries(spans, state, layers, scope) {
     return {nextEffective, nextKnown};
 }
 
-async function readProjection(tx, collection, scope, spans) {
-    const entry = await tx.get(collection, scope.key, scope.principal ?? 'snapshot');
-    if (entry?.formatVersion !== formatVersion ||
-        !(scope.asOf >= entry.asOf && scope.asOf < entry.nextEffective &&
-          scope.knownAt >= entry.knownAt && scope.knownAt < entry.nextKnown)) return null;
-    return entry.stamp === await branchStamp(tx, scope, spans) ? entry : null;
+export function withinBoundaries(scope, entry) {
+    return scope.asOf >= entry.asOf && scope.asOf < entry.nextEffective &&
+        scope.knownAt >= entry.knownAt && scope.knownAt < entry.nextKnown;
+}
+
+async function readProjection(tx, collection, scope, spans, stamp) {
+    const entry = await tx.get(collection, scope.cacheKey ?? scope.key, scope.principal ?? 'snapshot');
+    if (entry?.formatVersion !== formatVersion || !withinBoundaries(scope, entry)) return null;
+    return entry.stamp === (stamp ?? await branchStamp(tx, scope, spans)) ? entry : null;
 }
 
 async function writeProjection(tx, collection, scope, spans, data, {nextEffective, nextKnown}) {
     const stamp = await branchStamp(tx, scope, spans);
-    await tx.put(collection, scope.key, scope.principal ?? 'snapshot', {formatVersion, stamp,
-        asOf: scope.asOf, knownAt: scope.knownAt, nextEffective, nextKnown, ...data});
+    const key = scope.cacheKey ?? scope.key, principal = scope.principal ?? 'snapshot';
+    const header = {formatVersion, stamp, asOf: scope.asOf, knownAt: scope.knownAt, nextEffective, nextKnown};
+    await tx.put(collection, key, principal, {...header, ...data});
+    // A stale-list read should never deserialize all healthy procedures or edges.
+    if (collection === 'procGraphCache') await tx.put(collection, key + ':stale', principal, {...header, stale: data.stale});
 }
 
 // Cache readStats' projection. A fork also changes the namespace-wide branch
 // list, and engine-specific pending work is independent of the branch stamp.
-export async function readCachedStats(tx, scope, spans) {
+export async function readCachedStats(tx, scope, spans, {withWork = false} = {}) {
     const entry = await readProjection(tx, 'statsCache', scope, spans);
+    if (withWork) return entry;
     return entry ? structuredClone(entry.stats) : null;
 }
 
-export function writeCachedStats(tx, scope, spans, stats, boundaries) {
-    return writeProjection(tx, 'statsCache', scope, spans, {stats}, boundaries);
+// Pending IDs can be large on an unindexed branch. Read them only when
+// reconciling a changed vector log, never on an unchanged stats hit.
+export function readPendingIds(tx, scope) {
+    return tx.get('statsCache', (scope.cacheKey ?? scope.key) + ':pending', scope.principal ?? 'snapshot');
+}
+
+export async function writeCachedStats(tx, scope, spans, stats, boundaries, work, pendingIds) {
+    await writeProjection(tx, 'statsCache', scope, spans, {stats, work}, boundaries);
+    if (!work) return;
+    const slot = (scope.cacheKey ?? scope.key) + ':pending', principal = scope.principal ?? 'snapshot';
+    if (work.counts.pendingVectors) await tx.put('statsCache', slot, principal, pendingIds);
+    else await tx.delete('statsCache', slot, principal);
 }
 
 function reverseDependencies(procedures) {
@@ -78,7 +116,13 @@ export function writeCachedProcedureGraph(tx, scope, spans, graph, boundaries) {
     }, boundaries);
 }
 
-export async function readCachedProcedureGraph(tx, scope, spans) {
+export async function readCachedProcedureGraph(tx, scope, spans, {staleOnly = false, stamp} = {}) {
+    if (staleOnly) {
+        const slot = {...scope, cacheKey: (scope.cacheKey ?? scope.key) + ':stale'};
+        // Older persisted graphs have the same header but no compact stale list.
+        return await readProjection(tx, 'procGraphCache', slot, spans, stamp) ??
+            readProjection(tx, 'procGraphCache', scope, spans, stamp);
+    }
     const entry = await readProjection(tx, 'procGraphCache', scope, spans);
     if (!entry) return null;
     return {stale: entry.stale, procedures: new Map(entry.procedureStatuses),
@@ -104,9 +148,12 @@ export async function readPersistedAnn(tx, namespace, model, vectorVersion) {
 }
 
 export async function invalidatePersistentIndexes(tx, namespace, branch) {
-    const scope = partitionKey(namespace, branch);
-    for (const collection of ['statsCache', 'procGraphCache']) {
-        const rows = await tx.list(collection, scope);
-        await Promise.all(rows.map(({key}) => tx.delete(collection, scope, key)));
+    const base = partitionKey(namespace, branch);
+    for (const scope of [base, base + ':history']) {
+        for (const [collection, key] of [['statsCache', scope], ['statsCache', scope + ':pending'],
+            ['procGraphCache', scope], ['procGraphCache', scope + ':stale']]) {
+            const rows = await tx.list(collection, key);
+            await Promise.all(rows.map(row => tx.delete(collection, key, row.key)));
+        }
     }
 }

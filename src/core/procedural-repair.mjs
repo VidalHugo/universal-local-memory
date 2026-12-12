@@ -1,8 +1,9 @@
 import {consolidateRows, derivedLayers, mergeDerived} from './derived.mjs';
 import {branchSpans, view} from './events.mjs';
 import {contentHash} from './extraction.mjs';
-import {partitionKey} from './lineage.mjs';
 import {canRead, count, identifier, sameData, time} from './model.mjs';
+import {branchStamp, cacheScope, computeTemporalBoundaries, invalidatePersistentIndexes, readCachedProcedureGraph,
+    withinBoundaries, writeCachedProcedureGraph, writeIfCurrent} from './persistent-index.mjs';
 
 const byId = rows => new Map(rows.map(row => [row.id, row]));
 const refKey = ({kind, id}) => JSON.stringify([kind, id]);
@@ -91,47 +92,39 @@ export function procedureDependencyView(merged, state, scope) {
 // Cache a projection only between actual bitemporal boundaries. The storage
 // version check runs in the reader's transaction, including at commit time.
 const graphCaches = new WeakMap();
-async function readGraph(storage, tx, scope) {
+async function readGraph(storage, tx, scope, staleOnly = false) {
     const spans = await branchSpans(tx, scope);
-    const versions = await Promise.all(spans.map(async ({branch, end, record}) => [branch, end, record.parentDerivedVersion,
-        await tx.get('derivedVersions', '', partitionKey(scope.namespace, branch)) ?? 0]));
-    const stamp = JSON.stringify([scope.key, scope.principal, versions]);
+    const stamp = await branchStamp(tx, scope, spans);
     let cache = graphCaches.get(storage);
     if (!cache) graphCaches.set(storage, cache = new Map());
-    const cached = cache.get(stamp);
-    if (cached && scope.asOf >= cached.asOf && scope.asOf < cached.nextEffective &&
-        scope.knownAt >= cached.knownAt && scope.knownAt < cached.nextKnown) return cached.graph;
-    const state = await view(tx, scope);
-    const layers = await derivedLayers(tx, scope, state.spans);
-    const merged = mergeDerived(layers, scope, state);
-    const graph = {...procedureDependencyView(merged, state, scope), state};
-    graph.stale = [...graph.procedures.values()].filter(row => row.needsVerification);
-    let nextEffective = Infinity, nextKnown = Infinity;
-    function boundary(effective, known) {
-        if (effective > scope.asOf) nextEffective = Math.min(nextEffective, effective);
-        if (known > scope.knownAt) nextKnown = Math.min(nextKnown, known);
+    const key = JSON.stringify([scope.cacheKey ?? scope.key, scope.principal]);
+    const cached = cache.get(key);
+    if (cached?.stamp === stamp && withinBoundaries(scope, cached) && (staleOnly || cached.state)) return cached;
+    // A persisted list has no source records. Only a full projection can be
+    // used for a repair or for its final dependency recheck.
+    let graph = staleOnly && await readCachedProcedureGraph(tx, scope, spans, {staleOnly, stamp});
+    if (graph) graph.persisted = true;
+    else {
+        const state = await view(tx, scope);
+        const layers = await derivedLayers(tx, scope, spans);
+        const merged = mergeDerived(layers, scope, state);
+        graph = {...procedureDependencyView(merged, state, scope), state, stamp, asOf: scope.asOf, knownAt: scope.knownAt,
+            ...computeTemporalBoundaries(spans, state, layers, scope)};
+        graph.stale = [...graph.procedures.values()].filter(row => row.needsVerification);
     }
-    for (const row of state.events) boundary(row.occurredAt, row.ingestedAt);
-    // Redacted snapshot records in state are already filtered by both cutoffs.
-    // Include their upcoming boundaries so an earlier projection cannot mask
-    // a later revision or deletion when the caller advances knownAt/asOf.
-    for (const {end, record} of spans) for (const row of [...record.erasureMarkers ?? [], ...record.redactedSources ?? []]) {
-        if (row.seq <= end && canRead(row, scope.principal)) boundary(row.occurredAt, row.ingestedAt);
-    }
-    for (const layer of layers) for (const table of ['units', 'entities', 'relations', 'closures', 'graphClosures']) {
-        for (const row of layer[table]) {
-            boundary(row.validFrom, row.ingestedAt ?? row.updatedAt);
-            boundary(row.validTo);
-        }
-    }
-    if (cache.size >= 8) cache.delete(cache.keys().next().value);
-    cache.set(stamp, {asOf: scope.asOf, knownAt: scope.knownAt, nextEffective, nextKnown, graph});
+    cache.set(key, graph);
+    if (cache.size > 8) cache.delete(cache.keys().next().value);
     return graph;
 }
 
-export async function listStaleProcedures(storage, scope) {
-    const {stale} = await storage.transaction('readonly', tx => readGraph(storage, tx, scope));
-    return structuredClone(stale);
+export async function listStaleProcedures(storage, scope, options = {}) {
+    scope = cacheScope(scope, options);
+    const graph = await storage.transaction('readonly', tx => readGraph(storage, tx, scope, true));
+    if (!graph.persisted && options.persistCache !== false) {
+        graph.persisted = await writeIfCurrent(storage, scope, graph.stamp,
+            (tx, spans) => writeCachedProcedureGraph(tx, scope, spans, graph, graph));
+    }
+    return structuredClone(graph.stale);
 }
 
 const mutable = ['content', 'strategy', 'steps', 'antiPattern', 'verificationChecks'];
@@ -304,6 +297,7 @@ export async function repairStaleProcedures(storage, scope, options = {}) {
         }
         if (result.conflicts.length) return;
         const stored = await consolidateRows(tx, current, latest.state, batch, now);
+        await invalidatePersistentIndexes(tx, current.namespace, current.branch);
         result.units = stored.units;
         result.closures = stored.closures;
         result.repairedCount = stored.units.length;

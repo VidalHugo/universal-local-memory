@@ -53,6 +53,8 @@ export interface MemoryUnit extends ProcedureFields, SourceReferences {
     ingestedAt: number; supersededBy: string | null; scopeConditions: JsonObject; utility: number; confidence: number;
     eventTime?: Interval; generated?: true; state?: 'active' | 'superseded'; status?: 'stale' | 'fresh'; staleReasons?: StaleReason[];
     needsVerification?: boolean; effectiveUtility?: number; cautionary?: boolean; rankingMultiplier?: number;
+    wilsonLower?: number; sampleCount?: number; confidenceTier?: 'proven' | 'emerging' | 'cautionary' | 'unverified';
+    failureReason?: string | JsonObject;
     feedbackStats?: {successCount: number; failureCount: number; scopeCount: number; scopeUtility: number;
         globalUtility: number; lastOutcome: Outcome | null};
 }
@@ -138,10 +140,14 @@ export interface TemporalOptions {
     from?: Time; to?: Time; fromSeq?: number; toSeq?: number; sessionId?: string; order?: 'asc' | 'desc';
     history?: boolean; windows?: Interval[];
 }
+export type MemoryPreset = 'fast-v2' | 'fast-v3' | 'hyper' | 'hyper-v2';
 export interface RecallOptions extends Scope {
-    budget?: number; budgetBytes?: number; budgetTokens?: number; limit?: number; preset?: 'compact' | 'balanced' | 'deep' | 'fast-v2' | 'hyper';
+    budget?: number; budgetBytes?: number; budgetTokens?: number; limit?: number; preset?: 'compact' | 'balanced' | 'deep' | MemoryPreset;
     roleAwarePacking?: boolean; sessionDiversity?: boolean; adaptiveDepth?: boolean; temporalHeaders?: boolean;
-    layers?: 'hyper'; memoryPreset?: 'fast-v2' | 'hyper'; assistantThresholdTokens?: number; sessionSeats?: number; maxSessions?: number; l1BudgetRatio?: number;
+    layers?: 'hyper'; memoryPreset?: MemoryPreset; assistantThresholdTokens?: number; sessionSeats?: number; maxSessions?: number; l1BudgetRatio?: number;
+    ann?: boolean; proceduralFraming?: boolean; chinese?: boolean;
+    l1DenseRanking?: boolean; l1ZoomIn?: boolean; evidenceLedger?: boolean; assistantFullReveal?: boolean;
+    calibratedAbstention?: boolean; bridgeExpansion?: boolean;
     retrievalStage?: 'S1' | 'S2-A' | 'S2-B' | 'S2-C' | 'S2-D' | 'S3-A' | 'S3-B' | 'S3-C';
     reflectionMode?: 'deterministic' | 'adaptive' | 'assisted'; abstentionThreshold?: number;
     referenceTime?: Time; queryTime?: Time; temporal?: TemporalOptions | false; history?: boolean;
@@ -163,6 +169,7 @@ export interface RecallTrace {
     candidates: number; contextBytes: number; budget: number; limit: number; contextTokens?: number; budgetTokens?: number;
     stage: NonNullable<RecallOptions['retrievalStage']>; rerankMs?: number; reranker?: 'heuristic' | 'custom' | 'fallback';
     semantic: 'off' | 'unavailable' | 'int8'; primarySourceIds: string[];
+    vectorIndex: 'hnsw-int8' | 'exact-int8';
     queryPlan: QueryPlan | QueryPlanSummary | null; paths?: string[][]; querySpeakers?: string[]; packing?: PackingTrace;
     rerankBatches?: number[]; rerankError?: string; hops?: number; hopError?: string; bridgeQueries?: string[];
     newHopCandidates?: number; admittedHopCandidates?: number; archiveCandidates?: number;
@@ -196,6 +203,7 @@ export interface Reflection extends SourceReferences {
 }
 export interface ReflectResult extends Reflection {abstention: Abstention; shouldAbstain: boolean; confidence: number}
 export function matchScope(conditions?: JsonObject, context?: Record<string, Scalar>): {compatible: boolean; matches: number; multiplier: number};
+export function formatProceduralDirective(row: MemoryUnit, options?: {scopeContext?: Record<string, Scalar>; chinese?: boolean}): string;
 export function reflectPack(query: string, pack: RecallPack, options?: {referenceTime?: Time}): Reflection;
 export function reflectionContext(reflection: Reflection, pack: RecallPack, options: {
     countTokens(text: string): number; budgetTokens?: number; budgetBytes?: number}): string;
@@ -295,7 +303,7 @@ export interface RepairOptions extends Scope {
 export interface EngineOptions {
     storage?: StorageAdapter; clock?: () => number; encoder?: Encoder; mode?: 'fast' | 'full';
     pipeline?: ConsolidationPipeline; planner?: Planner; reflector?: Extractor; extractor?: Extractor; reranker?: Reranker;
-    observer?: Observer; recallPreset?: 'fast-v2' | 'hyper' | 'sota';
+    observer?: Observer; recallPreset?: MemoryPreset | 'sota';
     consolidator?(input: {events: MemoryEvent[]; namespace: string; branch: string}): Awaitable<DerivedInput>;
 }
 export type IngestOptions = Scope & {rolling?: {windowTurns?: number}};
@@ -313,6 +321,7 @@ export class MemoryEngine {
     consolidate(options?: DerivedInput & Scope & {mode?: 'fast' | 'full'; level?: 'cells' | 'profiles' | 'graph';
         maxWindows?: number; dirtyThreshold?: number; concurrency?: number; signal?: AbortSignal}): Promise<DerivedResult>;
     indexPending(options?: Scope & {batchSize?: number}): Promise<number>;
+    warmIndexes(options?: Scope): Promise<{annVectors: number; keyAnnVectors: number; statsCached: true; procedureGraphCached: true}>;
     recall(query: string, options?: RecallOptions): Promise<RecallPack>;
     reflect(query: string, options?: RecallOptions): Promise<ReflectResult>;
     ingestTrajectory(input: Trajectory, options?: Scope & {id?: string; occurredAt?: Time; sessionId?: string; visibility?: Visibility}):
@@ -322,11 +331,11 @@ export class MemoryEngine {
             units: MemoryUnit[]; distilledCount: number; skippedCount: number; usage: Usage & {
                 cacheHits: number; missingInputUsage: number; missingOutputUsage: number}}>;
     recordFeedback(memoryIds: string | string[], options: Feedback): Promise<{event: MemoryEvent; memoryIds: string[]}>;
-    listStaleProcedures(options?: Scope): Promise<StaleProcedure[]>;
+    listStaleProcedures(options?: Scope & {persistCache?: boolean}): Promise<StaleProcedure[]>;
     listUnits(options?: Scope & Pick<RecallOptions, 'kinds' | 'history' | 'scopeContext' | 'includeStale'>): Promise<MemoryUnit[]>;
     repairStaleProcedures(options?: RepairOptions): Promise<RepairResult>;
     timeline(options?: TimelineOptions): Promise<Timeline>;
-    stats(options?: Scope): Promise<Stats>;
+    stats(options?: Scope & {persistCache?: boolean}): Promise<Stats>;
     exportSnapshot(options?: Scope & {full?: boolean}): Promise<Snapshot>;
     importSnapshot(snapshot: Snapshot, options?: {namespace?: string}): Promise<{namespace: string; branches: number; events: number}>;
 }
@@ -336,8 +345,8 @@ type EmbeddingChoice = {encoder?: Encoder; embedding?: never} | {encoder?: never
     Encoder | (OllamaOptions & {provider?: 'ollama'}) | (OpenAIEmbeddingOptions & {provider: 'openai'})};
 export type MemoryOptions = StorageChoice & EmbeddingChoice & {clock?: () => number} & (
     {preset?: 'fast'; observer?: Observer | OpenAIOptions; llm?: never; cacheDb?: never; planner?: never; reflector?: never; reranker?: never} |
-    {preset: 'fast-v2'; reranker?: Reranker | RerankerOptions} |
-    {preset: 'hyper'; llm?: Extractor | OpenAIOptions; observer?: Observer | OpenAIOptions; cacheDb?: string; reranker?: Reranker | RerankerOptions} |
+    {preset: 'fast-v2' | 'fast-v3'; reranker?: Reranker | RerankerOptions} |
+    {preset: 'hyper' | 'hyper-v2'; llm?: Extractor | OpenAIOptions; observer?: Observer | OpenAIOptions; cacheDb?: string; reranker?: Reranker | RerankerOptions} |
     {preset: 'sota'; llm?: Extractor | OpenAIOptions; observer?: Observer | OpenAIOptions; cacheDb?: string;
         planner?: Planner | PlannerOptions | (OpenAIOptions & Pick<PlannerOptions, 'capacity' | 'cache'>);
         reflector?: Extractor | OpenAIOptions; reranker?: Reranker | RerankerOptions});
@@ -359,6 +368,7 @@ export interface RankedHit {passage: Passage; score: number; matches: string[]; 
     strongest: number; terms: string[]; via?: string}
 export interface Ranking {
     candidates: RankedHit[]; weights: Map<string, number>; speakers: Set<string>;
+    usedAnn: boolean; denseScores: Map<string, number>;
     plan: {limit: number; deep: boolean; rounds: number; breadth: number; denseWeight: number; channels: Record<string, number>};
 }
 export class RetrievalIndex {
@@ -367,9 +377,13 @@ export class RetrievalIndex {
         parts: {text: string; speaker?: string; role?: string; passages?: {start: number; end: number; length: number;
             terms: Iterable<[string, [number, number]]>; phrases: Iterable<[string, number]>}[]}[]}): void;
     archiveCandidates(queries: string[], allowed: Set<string>, width?: number): Set<string> | undefined;
+    postingView<T>(allowed: Set<string> | Map<string, unknown>, project: (passage: Passage) => T):
+        Pick<SearchView, 'word' | 'phrase'> & {byKey: Map<string, T>};
     prepare(query: string, options?: {allowed?: Set<string>; temporal?: TemporalOptions | false; referenceTime?: Time; preferRole?: string}): SearchView;
 }
 export interface PackedVector {values: Int8Array; norm: number}
 export function rankEvidence(view: SearchView, options?: {queryVector?: PackedVector; vectorFor?(passage: Passage): PackedVector | undefined;
+    ann?: false | {size: number; dimensions: number; has?(key: string): boolean;
+        search(query: PackedVector, k: number, options: {filter: Set<string>}): {key: string; score: number}[]};
     semantic?: {source: string; score: number}[]; limit?: number; adaptive?: boolean; graph?: boolean; walk?: boolean; temporalRoute?: boolean}): Ranking;
 export function selectEvidence(ranking: Ranking, externalScores?: Map<string, number>): RankedHit[];

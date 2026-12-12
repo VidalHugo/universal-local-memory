@@ -251,9 +251,9 @@ export async function renderRoleContext(pack, {state, primary, primaryIds, neigh
     for (const group of layers) {
         const rows = pack[group].filter(row => row.content && row.sourceIds.every(id => state.known.has(id)));
         pack[group] = [];
-        if (hyper) continue;
+        if (hyper && !(group === 'procedures' && options.proceduralFraming)) continue;
         for (const row of rows) {
-            const record = {row, line: escapeTokenMarkers(formatDerived(row, group))};
+            const record = {row, line: escapeTokenMarkers(formatDerived(row, group, options))};
             if (fitsContext(render(evidence, [...derived, record]), allowance)) {
                 derived.push(record);
                 pack[group].push(row);

@@ -3,8 +3,11 @@ import {partitionKey, sequenceKey} from './lineage.mjs';
 import {readDerived} from './derived.mjs';
 import {indexPassages, passageVersion} from './text.mjs';
 import {RetrievalIndex} from './search.mjs';
+import {annThreshold, HnswIndex} from './ann.mjs';
+import {readPersistedAnn, writePersistedAnn} from './persistent-index.mjs';
+import {vectorSpanKey} from './vectors.mjs';
 
-const emptyVectors = new Map();
+const emptyVectors = {vectors: new Map(), size: 0, version: 0};
 
 export function derivedKey(row) {
     if (row.observation) return;
@@ -19,6 +22,45 @@ function remember(cache, key, value, capacity) {
     cache.set(key, value);
     if (cache.size > capacity) cache.delete(cache.keys().next().value);
     return value;
+}
+
+function addSpans(ann, id, spans) {
+    for (const [i, vector] of spans.entries()) ann.add(vectorSpanKey(id, i), vector);
+}
+
+function buildAnn(entry) {
+    const ann = new HnswIndex();
+    for (const [id, spans] of entry.vectors) addSpans(ann, id, spans);
+    entry.ann = ann;
+}
+
+function restoreVectors({ann, fromVersion}) {
+    const vectors = new Map();
+    for (const [key, vector] of ann.entries()) {
+        const [id, part, i] = JSON.parse(key);
+        if (typeof id !== 'string' || part !== 0 || !Number.isSafeInteger(i) || i < 0 || i >= ann.size ||
+            key !== vectorSpanKey(id, i)) throw new Error('Invalid vector span key');
+        if (!vectors.has(id)) vectors.set(id, []);
+        vectors.get(id)[i] = vector;
+    }
+    return {vectors, ann, size: ann.size, version: fromVersion};
+}
+
+function extendVectors(entry, rows, version) {
+    const {ann} = entry, vectors = new Map(entry.vectors);
+    let size = entry.size;
+    for (const {id, vectors: spans} of rows) {
+        const previous = vectors.get(id)?.length ?? 0;
+        size += spans.length - previous;
+        vectors.set(id, spans);
+        if (ann) {
+            for (let i = spans.length; i < previous; i++) ann.delete(vectorSpanKey(id, i));
+            addSpans(ann, id, spans);
+        }
+    }
+    const next = {version, vectors, size, ann};
+    if (!ann && size > annThreshold()) buildAnn(next);
+    return next;
 }
 
 export async function appendVectors(tx, namespace, model, entries) {
@@ -38,25 +80,45 @@ export class BranchIndexCache {
     #keys = new Map();
     #latest = new WeakMap();
 
-    async #readVectors(tx, namespace, model) {
+    async #readVectors(tx, namespace, model, appended) {
         if (!model) return emptyVectors;
         const key = partitionKey(namespace, model);
         const version = await tx.get('vectorVersions', namespace, model) ?? 0;
-        const cached = this.#vectors.get(key);
-        if (cached?.version === version) return remember(this.#vectors, key, cached, 8).vectors;
-        const vectors = new Map(cached?.vectors);
+        let cached = this.#vectors.get(key);
+        if (cached?.version > version) cached = undefined;
+        if (cached?.version === version) return remember(this.#vectors, key, cached, 8);
+        // A different engine may have explicitly warmed a small index since
+        // this one last read it. Its graph also contains the exact Int8 values.
+        if (version && (!cached || appended && !cached.ann)) {
+            const saved = await readPersistedAnn(tx, namespace, model, version);
+            if (saved) {
+                try { cached = restoreVectors(saved); }
+                catch { /* A different span-key format requires log replay. */ }
+            }
+        }
         if (!cached) {
             // Phase 1 used namespace/model + event id keys. Read the legacy
             // range once per cache lifetime, alongside the append-only log.
             const prefix = JSON.stringify([model]).slice(0, -1) + ',';
-            for (const row of await tx.list('vectors', namespace, {start: prefix, end: prefix + '\uffff'})) {
-                vectors.set(JSON.parse(row.key)[1], row.value);
-            }
+            const legacy = await tx.list('vectors', namespace, {start: prefix, end: prefix + '\uffff'});
+            cached = extendVectors(emptyVectors, legacy.map(row => ({id: JSON.parse(row.key)[1], vectors: row.value})), 0);
         }
-        const start = sequenceKey((cached?.version ?? 0) + 1);
-        const rows = await tx.list('vectorLog', key, {start, end: sequenceKey(version)});
-        for (const {value} of rows) vectors.set(value.id, value.vectors);
-        return remember(this.#vectors, key, {version, vectors}, 8).vectors;
+        if (cached.version < version) {
+            const bounds = {start: sequenceKey(cached.version + 1), end: sequenceKey(version)};
+            const delta = appended?.length === version - cached.version ? appended :
+                (await tx.list('vectorLog', key, bounds)).map(row => row.value);
+            cached = extendVectors(cached, delta, version);
+        }
+        return remember(this.#vectors, key, cached, 8);
+    }
+
+    // Called only inside the writer's transaction. With no batch this is an
+    // explicit warm-up, including for indexes below the promotion threshold.
+    async persistAnn(tx, namespace, model, appended) {
+        const entry = await this.#readVectors(tx, namespace, model, appended);
+        if (!appended && !entry.ann) buildAnn(entry);
+        if (entry.ann) await writePersistedAnn(tx, namespace, model, entry.version, entry.ann);
+        return entry.size;
     }
 
     async #readTimeline(tx, scope, spans) {
@@ -135,13 +197,13 @@ export class BranchIndexCache {
             for (const key of prior?.entries.keys() ?? []) if (!entries.has(key)) index.delete(key);
             current = remember(this.#keys, scope.key, {index, entries, signature}, 24);
         }
-        const vectors = current.entries.size ? await this.#readVectors(tx, scope.namespace, keyModel(model)) : emptyVectors;
-        return {...current, vectors};
+        const {vectors, ann} = current.entries.size ? await this.#readVectors(tx, scope.namespace, keyModel(model)) : emptyVectors;
+        return {...current, vectors, ann};
     }
 
     async read(tx, scope, model) {
         const spans = await branchSpans(tx, scope);
-        const [timeline, vectors] = await Promise.all([this.#readTimeline(tx, scope, spans), this.#readVectors(tx, scope.namespace, model)]);
+        const [timeline, {vectors, ann}] = await Promise.all([this.#readTimeline(tx, scope, spans), this.#readVectors(tx, scope.namespace, model)]);
         const latest = scope.asOf >= timeline.lastOccurrence && scope.knownAt >= timeline.lastIngestion;
         let state;
         if (latest) {
@@ -150,7 +212,7 @@ export class BranchIndexCache {
             state = views.get(scope.principal) ?? visibleState(timeline.events, scope);
             remember(views, scope.principal, state, 4);
         } else state = visibleState(timeline.events, scope);
-        return {spans, entries: timeline.entries, events: timeline.events, index: timeline.index, vectors, latest,
+        return {spans, entries: timeline.entries, events: timeline.events, index: timeline.index, vectors, ann, latest,
             ...redactionHistory(spans, scope), ...state};
     }
 
