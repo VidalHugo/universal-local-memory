@@ -137,6 +137,7 @@ function mergeQuery(list, merged, q, count = 64, sessions) {
 // length. Raw passages and generated fact keys reuse their persisted postings.
 function rankText(corpus, queries, vectors, sessions, width) {
     const lexical = new Map(), dense = new Map(), standing = new Map(), queryWeights = new Map(), speakers = new Set();
+    const denseScores = new Map();
     const queriesByTerm = queries.map(query => textFeatures(query).features);
     const postings = new Map(), n = corpus.spans.length;
     const length = corpus.spans.reduce((sum, span) => sum + span.passage.length, 0) / Math.max(1, n);
@@ -185,6 +186,10 @@ function rankText(corpus, queries, vectors, sessions, width) {
         if (vector) for (const span of corpus.spans) {
             if (span.vector?.values.length !== vector.values.length) continue;
             const score = cosine(vector, span.vector);
+            // L1 uses raw source similarities, before channel floors and rank fusion.
+            if (span.doc.kind === 'passage' && score > (denseScores.get(span.passage.id) ?? -Infinity)) {
+                denseScores.set(span.passage.id, score);
+            }
             keepBest(semantic, span, score);
         }
         const semanticRows = [...semantic.values()].sort(descending);
@@ -199,7 +204,7 @@ function rankText(corpus, queries, vectors, sessions, width) {
         mergeQuery([...context.values()].sort(descending), standing, q, 6);
     }
     return {lexical: [...lexical.values()].sort(descending), dense: [...dense.values()].sort(descending),
-        standing: [...standing.values()].sort(descending), queryWeights, speakers};
+        standing: [...standing.values()].sort(descending), queryWeights, speakers, denseScores};
 }
 
 function graphNeighbors(corpus, projection, dense) {
@@ -375,5 +380,6 @@ export function retrieveFiveWays({state, keys, projection, queries, queryVectors
     }
     const candidates = [...selected].sort(descending).map(doc => ({...doc, queryIndices: [...doc.queryIndices],
         matches: [...text.queryWeights.keys()].filter(term => doc.passage.terms.has(term))}));
-    return {candidates, weights: text.queryWeights, speakers: text.speakers, channels, archiveCandidates: archiveIds?.size};
+    return {candidates, weights: text.queryWeights, speakers: text.speakers, channels, denseScores: text.denseScores,
+        archiveCandidates: archiveIds?.size};
 }

@@ -65,8 +65,9 @@ function selectSources(ranked, state, weights, limit, activeCutoff, gated = fals
 export async function recallFive({query, plan, stage, state, keys, visible, merged, encoder, reranker,
     model, history, referenceTime, scope, limits, limit, options}) {
     const gated = stage.startsWith('S3-');
-    const customPacking = options.roleAwarePacking || options.temporalHeaders || options.layers === 'hyper';
-    const stageSix = customPacking || options.sessionDiversity || options.adaptiveDepth;
+    const customPacking = options.roleAwarePacking || options.temporalHeaders || options.layers === 'hyper' ||
+        options.evidenceLedger || options.assistantFullReveal || options.calibratedAbstention;
+    const stageSix = customPacking || options.sessionDiversity || options.adaptiveDepth || options.bridgeExpansion;
     const policy = stageSix && sessionPolicy(plan, limit, options);
     if (stageSix) {
         limit = policy.depth;
@@ -88,7 +89,11 @@ export async function recallFive({query, plan, stage, state, keys, visible, merg
         archivePrefilter: gated && options.archivePrefilter !== false,
         sessions: options.sessionDiversity ? policy : undefined, adaptiveDepth: options.adaptiveDepth};
     const retrieve = (queries, queryVectors) => retrieveFiveWays({...args, queries, queryVectors});
-    const first = retrieve(queries, queryVectors);
+    const signals = options.assistantFullReveal ? (await import('./ledger.mjs')).analyzeQuerySignals(query, {plan, referenceTime}) : undefined;
+    // "27th" and "27." are different postings. Reuse the original query
+    // vector, adding only the requested numeric keys to the sparse search.
+    const first = retrieve(signals?.ordinals.length ? queries.with(0, queries[0] + ' ' + signals.ordinals.join(' ')) :
+        queries, queryVectors);
     if (first.archiveCandidates !== undefined) trace.archiveCandidates = first.archiveCandidates;
     const rankOpts = {trace, reranker: stage !== 'S2-B' && options.rerank !== false ? reranker : undefined,
         timeoutMs: options.rerankTimeoutMs ?? 15000, signal: options.signal};
@@ -97,11 +102,13 @@ export async function recallFive({query, plan, stage, state, keys, visible, merg
     const clock = temporalPlan(query, temporal, referenceTime);
     let gate = gated && packingGate(plan, ranked);
     const bridges = [];
-    const canHop = gated ? gate.scoresAvailable && gate.topScore >= 0.15 : stage === 'S2-D';
+    const canHop = options.bridgeExpansion || (gated ? gate.scoresAvailable && gate.topScore >= 0.15 : stage === 'S2-D');
+    const scoreHop = gated && gate.scoresAvailable;
     const directed = canHop && options.hop2 !== false ? bridgeQueries(queries, plan,
-        gated ? ranked.filter(gate.eligible) : ranked, visible,
-        id => state.active.has(id) && clock.allows(state.active.get(id)), gated ? bridges : undefined) : [];
-    if (gated && canHop && options.hop2 !== false) {
+        scoreHop ? ranked.filter(gate.eligible) : ranked, visible,
+        id => state.active.has(id) && clock.allows(state.active.get(id)), scoreHop ? bridges : undefined,
+        {salientSingleHit: options.bridgeExpansion}) : [];
+    if (scoreHop && canHop && options.hop2 !== false) {
         const missing = gate.coverage(ranked).flatMap((hit,i) => hit ? [] : [plan.subQueries[i]]);
         for (const focus of missing.slice(0,2)) if (!directed.includes(focus)) directed.push(focus);
     }
@@ -115,10 +122,17 @@ export async function recallFive({query, plan, stage, state, keys, visible, merg
             trace.hops++;
             if (options.explain) trace.bridgeQueries = directed;
             const firstById = new Map(ranked.map(row => [row.id, row]));
-            const pool = gated ? second.candidates : mergeRounds(first.candidates, second.candidates, width);
+            let pool = scoreHop ? second.candidates : mergeRounds(first.candidates, second.candidates, width);
+            if (options.bridgeExpansion) {
+                const sessions = hit => hit.sourceIds.map(id => state.active.get(id)?.sessionId).filter(Boolean);
+                const head = new Set(ranked.slice(0, 3).flatMap(sessions));
+                const reached = new Set(second.candidates.map(hit => hit.id));
+                pool = pool.map(hit => reached.has(hit.id) && sessions(hit).some(id => !head.has(id)) ?
+                    {...hit, score: hit.score * 1.12} : hit).sort((a, b) => b.score - a.score);
+            }
             const fresh = pool.filter(row => firstById.get(row.id)?.text !== row.text);
             trace.newHopCandidates = fresh.length;
-            if (gated && fresh.length) {
+            if (scoreHop && fresh.length) {
                 const additions = await jointRerank(query, fresh, rankOpts);
                 const missing = gate.coverage(ranked).flatMap((hit, i) => hit ? [] : [i]);
                 await scoreFacets(plan.subQueries, additions, first.weights, rankOpts, missing);
@@ -129,7 +143,7 @@ export async function recallFive({query, plan, stage, state, keys, visible, merg
                 }
                 ranked = [...firstById.values()].sort((a,b) => b.score - a.score);
                 if (admitted.length) gate = packingGate(plan, ranked);
-            } else if (!gated && pool.length) {
+            } else if (!scoreHop && pool.length) {
                 // Reuse scores for identical (query, text) pairs. Their scores
                 // are pointwise and independent of batch membership.
                 const saved = new Map(ranked.filter(row => row.relevance !== undefined)
@@ -197,7 +211,8 @@ export async function recallFive({query, plan, stage, state, keys, visible, merg
     const primaryIds = primary.map(hit => hit.passage.id);
     for (const hit of pack.l2Evidence) if (neighborIds.has(hit.sourceId)) hit.neighborOf = neighbors.find(n => n.passage.id === hit.sourceId).neighborOf;
     if (customPacking) await renderRoleContext(pack, {state, primary, primaryIds, neighborIds, clock, plan, query,
-        weights: first.weights, summaries: merged.summaries, referenceTime, limits, order, options});
+        weights: first.weights, summaries: merged.summaries, referenceTime, limits, order, options,
+        denseScores: first.denseScores, reranker: rankOpts.reranker, rankTrace: trace, signals});
     else if (limits.countTokens) renderContext(pack, {state: augmentedState, primaryIds, neighborIds, limits, order, grow: stage === 'S2-D' || gated, gated});
     else if (order) pack.l2Evidence.sort((a, b) => (order === 'asc' ? 1 : -1) *
         (a.occurredAt - b.occurredAt || augmentedState.known.get(a.sourceId).seq - augmentedState.known.get(b.sourceId).seq));

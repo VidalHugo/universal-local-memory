@@ -63,7 +63,7 @@ async function openStorage({db, indexedDB}) {
 
 export async function createMemory(options = {}) {
     const {preset = 'fast', storage: supplied, llm, observer, cacheDb, clock, planner, reflector, reranker} = options;
-    if (!['sota', 'fast', 'fast-v2', 'hyper'].includes(preset)) throw new TypeError('Unknown memory preset');
+    if (!['sota', 'fast', 'fast-v2', 'fast-v3', 'hyper', 'hyper-v2'].includes(preset)) throw new TypeError('Unknown memory preset');
     if ([supplied, options.db, options.indexedDB].filter(value => value !== undefined).length > 1) {
         throw new TypeError('Choose one storage, db or indexedDB option');
     }
@@ -71,8 +71,8 @@ export async function createMemory(options = {}) {
     if (preset === 'fast' && [llm, cacheDb, planner, reflector, reranker].some(value => value !== undefined)) {
         throw new TypeError('Model pipeline options require the sota preset');
     }
-    if (preset === 'fast-v2' && [llm, cacheDb, planner, reflector, observer].some(value => value !== undefined)) {
-        throw new TypeError('fast-v2 accepts an encoder and a reranker');
+    if (['fast-v2', 'fast-v3'].includes(preset) && [llm, cacheDb, planner, reflector, observer].some(value => value !== undefined)) {
+        throw new TypeError(preset + ' accepts an encoder and a reranker');
     }
     const owned = [];
     let closing;
@@ -87,7 +87,7 @@ export async function createMemory(options = {}) {
         const full = preset === 'sota';
         const encoder = embedding(options.encoder ?? options.embedding ?? (full ? {} : undefined));
         const config = {storage, clock, encoder, mode: full ? 'full' : 'fast'};
-        if (full || preset === 'hyper' || observer) {
+        if (full || preset === 'hyper' || preset === 'hyper-v2' || observer) {
             const spec = observer ?? llm ?? {model: 'qwen2.5:7b'};
             const model = extractor(spec);
             const cache = cacheDb === undefined ? undefined : await sqlite(cacheDb);

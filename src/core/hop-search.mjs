@@ -46,18 +46,54 @@ export async function jointRerank(query, pool, {reranker, timeoutMs, trace, sign
     }
 }
 
-export function bridgeQueries(queries, plan, ranked, projection, sourceAllowed, details) {
-    const best = ranked.slice(0, 6).filter(row => row.relevance === undefined || row.relevance >= 0.12);
+const bridgeStop = new Set(('a an the and or of to in at from for on my me i you your he his she her we our they their it its that this ' +
+    'what who how when where which why did do does is was are were have has had be can would will but so as by with said told tell about ' +
+    'hi hey hello greetings welcome thanks thank yes no sure okay ok good morning dear please here there user assistant system ' +
+    'ago last next today yesterday before after during later years months days went came moved work works use used').split(' '));
+const anchors = /\b(?:home country|hometown|sister|brother|mentor|company|school|hospital|shelter|studio|restaurant)\b|家乡|老家|公司|学校|导师/giu;
+
+function properNames(text) {
+    return [...text.matchAll(/(?<!\p{L})\p{Lu}[\p{L}\p{M}'’-]*(?: +\p{Lu}[\p{L}\p{M}'’-]*)*/gu)]
+        .filter(([name]) => !/^(?:hi|hey|hello|thanks|dear|good morning)\b/iu.test(name))
+        .map(([name]) => name.replace(/['’]s$/u, '').split(/ +/u).filter(word => !bridgeStop.has(nameKey(word))).join(' '))
+        .filter(name => name.length > 1);
+}
+
+function salientCues({passage, row, sourceIds, text: content}, original, querySubject) {
+    const text = passage.text ?? row.text ?? row.content ?? content ?? '';
+    const speaker = passage.speaker ?? row.speaker;
+    const names = properNames(text);
+    const subject = names.find(name => original.includes(nameKey(name))) ??
+        (speaker && !bridgeStop.has(nameKey(speaker)) ? speaker : querySubject ?? names[0]);
+    const cues = [];
+    const add = (label, weight) => cues.push({label, weight, subject, sourceIds});
+    for (const [anchor] of text.matchAll(anchors)) {
+        if (!names.some(name => nameKey(name).includes(nameKey(anchor)))) add(anchor, 4);
+    }
+    for (const name of names) if (name !== speaker) add(name, 3);
+    // Most indexed bigrams also receive a phrase boost. Drop grammatical
+    // pairs so that e.g. "from her" cannot displace a concrete noun phrase.
+    const used = new Set(cues.flatMap(cue => nameKey(cue.label).split(' ')));
+    for (const [phrase, weight] of passage.phrases ?? []) {
+        if (weight > 1.2 && phrase.includes(' ') && phrase.split(' ').every(word =>
+            /\p{L}/u.test(word) && !bridgeStop.has(word) && !used.has(word))) add(phrase, weight);
+    }
+    return cues;
+}
+
+export function bridgeQueries(queries, plan, ranked, projection, sourceAllowed, details, {salientSingleHit = false} = {}) {
+    const best = ranked.slice(0, 6).filter(row => (row.relevance === undefined || row.relevance >= 0.12) &&
+        (!salientSingleHit || row.sourceIds.every(sourceAllowed)));
     if (!best.length) return [];
     const covered = new Set(best.flatMap(row => row.queryIndices ?? []));
     const missing = queries.filter((_, i) => i && !covered.has(i));
     const original = nameKey(queries.join(' ')), found = new Map();
-    function propose(label, weight, sourceIds) {
+    function propose(label, weight, sourceIds, target) {
         if (typeof label !== 'string' || label.length > 96) return;
         const key = nameKey(label);
         if (key.length < 2 || original.includes(key)) return;
         const prior = found.get(key);
-        if (!prior || weight > prior.weight) found.set(key, {label, weight, sourceIds});
+        if (!prior || weight > prior.weight) found.set(key, {label, weight, sourceIds, target});
     }
     const sources = new Set(best.flatMap(row => row.sourceIds));
     for (const [i, hit] of best.entries()) {
@@ -70,6 +106,17 @@ export function bridgeQueries(queries, plan, ranked, projection, sourceAllowed, 
     for (const node of projection.nodes.values()) {
         if (node.sourceIds.every(sourceAllowed) && node.sourceIds.some(id => sources.has(id))) {
             propose(node.canonicalName, 0.75, node.sourceIds.filter(id => sources.has(id)));
+        }
+    }
+    if (salientSingleHit && found.size < 2) {
+        const querySubject = properNames(queries[0])[0];
+        const cues = best.slice(0, 3).flatMap(hit => salientCues(hit, original, querySubject)).sort((a, b) => b.weight - a.weight);
+        for (const {label, subject, sourceIds} of cues) {
+            if (found.size === 2) break;
+            if (label === subject && [...found.values()].some(row => row.target?.startsWith(subject + ' '))) continue;
+            // Fill remaining slots without outranking an explicit entity or edge.
+            const target = subject && subject.length <= 96 && subject !== label ? subject + ' ' + label : label;
+            propose(label, 0, sourceIds, target);
         }
     }
     // Fast-mode stores may have no named entity records. Index phrases shared
@@ -93,6 +140,7 @@ export function bridgeQueries(queries, plan, ranked, projection, sourceAllowed, 
         const terms = [...textFeatures(focus).features.keys()].filter(term => best.some(hit => hit.passage.terms.has(term)));
         return terms.length ? [focus + ' ' + terms.slice(0, 2).join(' ')] : [focus];
     }
+    if (bridges.some(row => row.target)) return bridges.map(row => row.target ?? row.label + ' — ' + focus);
     return [bridges.map(row => row.label).join(' ') + ' — ' + focus];
 }
 

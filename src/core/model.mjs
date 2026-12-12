@@ -204,6 +204,13 @@ export function makeUnit(input, now) {
     };
 }
 
+export const observationKinds = Object.freeze(['fact', 'event', 'preference', 'update', 'quantity', 'assistant_output']);
+
+export function observationMetadata({kind, entities}) {
+    if (kind !== undefined && !observationKinds.includes(kind)) throw new TypeError('Invalid observation kind');
+    return {...(kind !== undefined && {kind}), ...(entities !== undefined && {entities: ids(entities, 'observation entities')})};
+}
+
 export function makeSummary(input, now) {
     record(input, 'SummaryNode');
     if (input.level !== 0 && input.level !== 1) throw new TypeError('SummaryNode level must be 0 or 1');
@@ -219,7 +226,7 @@ export function makeSummary(input, now) {
     if (input.observation !== undefined) {
         const {sessionId} = record(input.observation, 'observation');
         if (input.level !== 1 || input.timeline === undefined) throw new TypeError('An observation needs L1 and a timeline');
-        observation = {sessionId: identifier(sessionId, 'observation sessionId'),
+        observation = {sessionId: identifier(sessionId, 'observation sessionId'), ...observationMetadata(input.observation),
             ...(input.observation.fallback === true && {fallback: true})};
     }
     return {

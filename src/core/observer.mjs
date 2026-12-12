@@ -3,24 +3,29 @@ import {bumpDerivedVersion, consolidateRows} from './derived.mjs';
 import {view} from './events.mjs';
 import {contentHash} from './extraction.mjs';
 import {partitionKey} from './lineage.mjs';
-import {count, identifier, scopeOf} from './model.mjs';
+import {count, identifier, observationKinds, observationMetadata, scopeOf} from './model.mjs';
 import {cachedObservation} from './observer-cache.mjs';
 import {progressKey, visibleProgress} from './observer-progress.mjs';
 
-const version = 'session-observer-v1';
-const system = 'Extract atomic observations from the quoted turns in their language. Write one short standalone fact per item. ' +
+const task = 'Extract atomic observations from the quoted turns in their language. Write one short standalone fact per item. ' +
     'Preserve names, numbers, prices, units, preferences, decisions, changed states, and specific assistant recommendations. ' +
-    'Keep relative dates exactly as spoken. Attribute claims to the speaker. Omit greetings and generic advice. ' +
+    'Keep relative dates exactly as spoken. Attribute claims to the speaker. Omit greetings and generic advice. ';
+const system = task +
     'Return JSON {"observations":[{"text":"...","refs":[1]}]}. Cite every supporting turn by its 1-based position, including antecedents.';
-const schemaFor = length => ({type: 'object', additionalProperties: false, required: ['observations'], properties: {
+const structuredSystem = task +
+    'Return JSON {"observations":[{"text":"...","refs":[1],"kind":"fact","entities":["..."]}]}. ' +
+    'Cite every supporting turn by its 1-based position, including antecedents. ' +
+    'Optionally include kind (' + observationKinds.join(', ') + ') and entities explicitly named in the cited turns.';
+const schemaFor = (length, structured) => ({type: 'object', additionalProperties: false, required: ['observations'], properties: {
     observations: {type: 'array', items: {type: 'object', additionalProperties: false, required: ['text', 'refs'],
         properties: {text: {type: 'string'}, refs: {type: 'array', minItems: 1,
-            items: {type: 'integer', enum: Array.from({length}, (_, i) => i + 1)}}}}}
+            items: {type: 'integer', enum: Array.from({length}, (_, i) => i + 1)}},
+            ...(structured && {kind: {type: 'string', enum: observationKinds}, entities: {type: 'array', items: {type: 'string'}}})}}}
 }});
 // The model sees the literal through JSON decoding. Escaping "<" also makes
 // tokenizer control-token spellings in quoted user data ordinary input.
 const encode = value => JSON.stringify(value).replaceAll('<', '\\u003c');
-const messages = turns => [{role: 'system', content: system}, {role: 'user', content: encode({turns})}];
+const messages = (turns, instructions) => [{role: 'system', content: instructions}, {role: 'user', content: encode({turns})}];
 
 function* pieces(text, fits) {
     while (!fits(text)) {
@@ -39,22 +44,61 @@ function* pieces(text, fits) {
     yield text;
 }
 
+function detailScore(value) {
+    const detail = value.replace(/^\s*\d+[.)、]\s*/u, '');
+    const number = /\d|[%€¥£$￥]/u.test(detail);
+    const names = [...detail.matchAll(/(?:^|\s)[A-Z][\p{L}\d-]+/gu)].length;
+    const marked = /[`"“「《*]|^\s*(?:[-•]|\d+[.)、])/u.test(value);
+    const decision = /\b(?:recommend|choose|selected|agreed|prefer)\b|建议|推荐|决定|選擇/u.test(value);
+    return number * 4 + Math.min(3, names) + marked * 2 + decision * 2;
+}
+
+function summarizeList(text, limit, size) {
+    const rows = [];
+    for (const line of text.split(/\r?\n/u)) {
+        const value = line.trim();
+        const marker = /^(?:[-*•]\s+)?(?:\*\*)?(?:\d+(?:\.(?!\d)|[)）、:：])|#\d+|第\d+[步个项条]|(?:step|item|parameter)\s+\d+\b)/iu.exec(value)?.[0];
+        if (!marker) continue;
+        const highlight = /[%€¥£$￥]|\b(?:important|warning|recommend(?:ed)?)\b|重点|重要|注意/iu.test(value);
+        rows.push({value, marker, at: rows.length, score: detailScore(value) + 4 * highlight});
+    }
+    if (rows.length < 8) return;
+    const header = '[' + rows.length + ' items]';
+    if (size(header + '\n' + text) <= limit) return header + '\n' + text;
+    const kept = [];
+    const render = items => [header, ...items.toSorted((a,b) => a.at - b.at).map(item => item.value)].join('\n');
+    // Give both endpoints and the most specific interior item a share of the
+    // available space. Clip only at character boundaries, retaining ordinals.
+    for (const {at, value, marker} of [rows[0], rows.at(-1), ...rows.slice(1, -1).sort((a,b) => b.score - a.score)]) {
+        const used = size(render(kept));
+        if (limit - used < 2) break;
+        const cost = part => size(render([...kept, {at, value: part}]));
+        const minimum = cost(marker);
+        if (minimum > limit) continue;
+        const cap = Math.max(minimum, used + Math.floor((limit - used) / Math.max(1, 3 - kept.length)));
+        // Token costs need not be monotone within a marker. Its full cost
+        // already fits, so never let the prefix search split it.
+        const part = pieces(value, part => part.length <= marker.length || cost(part) <= cap).next().value;
+        kept.push({at, value: part});
+    }
+    return render(kept);
+}
+
 // Select original sentences. Concrete list items, measurements, quotations,
 // identifiers and proper names outrank conversational framing.
-function shortenAssistant(text, limit, tokens) {
+function shortenAssistant(text, limit, tokens, preserveListSummary) {
     const size = value => tokens(encode(value));
+    if (preserveListSummary) {
+        const list = summarizeList(text, limit, size);
+        if (list) return list;
+    }
     if (size(text) <= limit) return text;
     const seen = new Set(), candidates = [];
     for (const sentence of text.split(/\n+|(?<=[.!?。！？])\s+/u)) {
         for (const value of pieces(sentence.trim(), part => size(part) <= Math.max(12, Math.floor(limit / 2)))) {
             if (!value || seen.has(value)) continue;
             seen.add(value);
-            const detail = value.replace(/^\s*\d+[.)、]\s*/u, '');
-            const number = /\d|[%€¥£$￥]/u.test(detail);
-            const names = [...detail.matchAll(/(?:^|\s)[A-Z][\p{L}\d-]+/gu)].length;
-            const marked = /[`"“「《*]|^\s*(?:[-•]|\d+[.)、])/u.test(value);
-            const decision = /\b(?:recommend|choose|selected|agreed|prefer)\b|建议|推荐|决定|選擇/u.test(value);
-            candidates.push({value, at: candidates.length, score: number * 4 + Math.min(3, names) + marked * 2 + decision * 2});
+            candidates.push({value, at: candidates.length, score: detailScore(value)});
         }
     }
     const keep = [];
@@ -65,10 +109,10 @@ function shortenAssistant(text, limit, tokens) {
     return keep.sort((a, b) => a.at - b.at).map(row => row.value).join('\n');
 }
 
-function planWindows(events, completed, {maxInputTokens, assistantTokens}, tokens) {
-    const overhead = tokens(system) + 32, schemas = new Map();
+function planWindows(events, completed, {maxInputTokens, assistantTokens, structured, instructions, preserveListSummary}, tokens) {
+    const overhead = tokens(instructions) + 32, schemas = new Map();
     const fits = turns => {
-        if (!schemas.has(turns.length)) schemas.set(turns.length, tokens(encode(schemaFor(turns.length))));
+        if (!schemas.has(turns.length)) schemas.set(turns.length, tokens(encode(schemaFor(turns.length, structured))));
         return overhead + schemas.get(turns.length) + tokens(encode({turns})) <= maxInputTokens;
     };
     if (!fits([])) throw new RangeError('maxInputTokens cannot fit observer instructions and schema');
@@ -77,7 +121,7 @@ function planWindows(events, completed, {maxInputTokens, assistantTokens}, token
     for (const group of groups.values()) {
         let window = [], turns = [];
         for (const event of group.sort((a, b) => a.occurredAt - b.occurredAt || a.seq - b.seq)) {
-            const text = event.role === 'assistant' ? shortenAssistant(event.text, assistantTokens, tokens) : event.text;
+            const text = event.role === 'assistant' ? shortenAssistant(event.text, assistantTokens, tokens, preserveListSummary) : event.text;
             const turn = text => ({role: event.role, speaker: event.speaker, text});
             let offset = 0;
             for (const part of pieces(text, fragment => fits([turn(fragment)]))) {
@@ -95,7 +139,7 @@ function planWindows(events, completed, {maxInputTokens, assistantTokens}, token
     return windows;
 }
 
-function parse(text, count) {
+function parse(text, count, structured) {
     const {observations} = JSON.parse(text);
     if (!Array.isArray(observations)) throw new TypeError('Missing observer observations');
     return observations.map(row => {
@@ -103,7 +147,8 @@ function parse(text, count) {
         if (!Array.isArray(refs) || !refs.length || refs.some(n => !Number.isInteger(n) || n < 1 || n > count)) {
             throw new TypeError('Observer cited an unknown or empty source');
         }
-        return {text: identifier(text, 'observation text').trim(), refs: [...new Set(refs)].sort((a, b) => a - b)};
+        return {text: identifier(text, 'observation text').trim(), refs: [...new Set(refs)].sort((a, b) => a - b),
+            ...(structured && observationMetadata(row))};
     });
 }
 
@@ -118,8 +163,8 @@ async function extractCached(cache, model, window, settings, usage, tokens, sign
     const key = await contentHash(JSON.stringify([settings.configuration, turns,
         window.map(part => part.clipped ? part.event.text : null)]));
     return cachedObservation(cache, key, usage, signal, async () => {
-        const prompt = messages(turns);
-        const schema = schemaFor(turns.length);
+        const prompt = messages(turns, settings.instructions);
+        const schema = schemaFor(turns.length, settings.structured);
         async function attempt(maxTokens) {
             signal?.throwIfAborted();
             usage.submittedTokens += tokens(prompt[0].content) + tokens(prompt[1].content) + tokens(encode(schema));
@@ -132,7 +177,7 @@ async function extractCached(cache, model, window, settings, usage, tokens, sign
             }
             account(usage, result);
             if (result?.truncated || ['length', 'max_tokens'].includes(result?.finishReason)) return;
-            try { return parse(result?.text, turns.length); }
+            try { return parse(result?.text, turns.length, settings.structured); }
             catch (error) {
                 if (!(error instanceof SyntaxError || error instanceof TypeError)) throw error;
             }
@@ -156,7 +201,7 @@ async function extractCached(cache, model, window, settings, usage, tokens, sign
 }
 
 async function materialize(window, rows) {
-    return Promise.all(rows.map(async ({text, refs, fallback}) => {
+    return Promise.all(rows.map(async ({text, refs, fallback, ...metadata}) => {
         const sources = refs.map(ref => window[ref - 1].event);
         const sourceIds = [...new Set(sources.map(row => row.id))];
         const timeline = Math.max(...sources.map(row => row.occurredAt));
@@ -165,9 +210,13 @@ async function materialize(window, rows) {
             .filter(anchor => source.text.toLowerCase().includes(anchor.phrase.toLowerCase()))
             .map(anchor => anchor.phrase + ' = ' + dateLabel(anchor.interval))));
         const content = anchors.size ? text + ' [' + [...anchors].join(', ') + ']' : text;
-        const id = 'observation:' + await contentHash(JSON.stringify([sourceIds, content, !!fallback]));
+        // Preserve v1 identities and allow a structured observation with the
+        // same text and citations to coexist with its immutable v1 record.
+        const identity = [sourceIds, content, !!fallback];
+        if (Object.keys(metadata).length) identity.push(metadata);
+        const id = 'observation:' + await contentHash(JSON.stringify(identity));
         return {id, sourceIds, content, level: 1, topic: 'Session observation', timeline, generated: true,
-            observation: {sessionId: sources[0].sessionId, ...(fallback && {fallback: true})}};
+            observation: {sessionId: sources[0].sessionId, ...(fallback && {fallback: true}), ...metadata}};
     }));
 }
 
@@ -181,7 +230,12 @@ export async function observeSessions(storage, clock, options = {}, configuredMo
     const maxTokens = count(options.maxTokens ?? 1200, 'maxTokens');
     const concurrency = count(options.concurrency ?? 4, 'concurrency');
     if (!concurrency || concurrency > 32 || assistantTokens < 16 || maxTokens < 32) throw new RangeError('Invalid observer limits');
+    const structured = options.structured === true, preserveListSummary = options.preserveListSummary === true;
+    const version = structured ? 'session-observer-v2' : 'session-observer-v1';
     const configuration = [version, identifier(options.promptVersion ?? version, 'promptVersion'), modelKey, maxTokens];
+    if (preserveListSummary) configuration.push('list-summary-v1');
+    const settings = {configuration, maxTokens, maxInputTokens, assistantTokens, structured, preserveListSummary,
+        instructions: structured ? structuredSystem : system};
     const progressId = await contentHash(JSON.stringify([...configuration, maxInputTokens, assistantTokens]));
     const scope = scopeOf(options, clock());
     const session = options.sessionId === undefined ? undefined : identifier(options.sessionId, 'sessionId');
@@ -193,7 +247,7 @@ export async function observeSessions(storage, clock, options = {}, configuredMo
             !['trajectory', 'feedback'].includes(row.metadata.memoryType)), completed};
     });
     const {countTokens} = await import('./tokenizer/count.mjs');
-    const windows = planWindows(events, completed, {maxInputTokens, assistantTokens}, countTokens);
+    const windows = planWindows(events, completed, settings, countTokens);
     const usage = {calls: 0, cacheHits: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0, missingUsage: 0,
         submittedTokens: 0, sourceTokens: 0, retainedTokens: 0, committedWindows: 0, skippedWindows: 0,
         recoveredWindows: 0, fallbackWindows: 0};
@@ -207,7 +261,7 @@ export async function observeSessions(storage, clock, options = {}, configuredMo
                 usage.retainedTokens += countTokens(encode(part.input.text));
                 if (!part.clipped || !part.offset) usage.sourceTokens += countTokens(encode(part.clipped ? part.event.text : part.input.text));
             }
-            const rows = await extractCached(cache, model, window, {maxTokens, configuration}, usage, countTokens, options.signal);
+            const rows = await extractCached(cache, model, window, settings, usage, countTokens, options.signal);
             ready.push({window, summaries: await materialize(window, rows)});
         }
     });

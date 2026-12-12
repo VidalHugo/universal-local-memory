@@ -25,11 +25,53 @@ import {ingestTrajectory, consolidateProcedures, recordFeedback, feedbackIndex, 
 import {procedureDependencyView, listStaleProcedures, repairStaleProcedures} from './procedural-repair.mjs';
 import {checkRecallOptions, recallScopedUnits} from './scoped-recall.mjs';
 import {readStats, readTimeline} from './inspection.mjs';
-import {renderRoleContext} from './role-packing.mjs';
+import {groundRecall, renderRoleContext} from './role-packing.mjs';
 import {diversify, sessionPolicy} from './session-retrieval.mjs';
+import {temporalPlan} from './temporal.mjs';
 
 const allTimes = 8.64e15;
 const deterministicPlan = Symbol('deterministic reflection plan');
+const recallPresets = new Set(['fast-v2', 'fast-v3', 'hyper', 'hyper-v2']);
+const enhancedFlags = ['evidenceLedger', 'l1ZoomIn', 'l1DenseRanking', 'assistantFullReveal', 'bridgeExpansion', 'calibratedAbstention'];
+
+function recallOptions(input, factory) {
+    for (const flag of enhancedFlags) {
+        if (input[flag] !== undefined && typeof input[flag] !== 'boolean') throw new TypeError(flag + ' must be boolean');
+    }
+    const named = recallPresets.has(input.preset) ? input.preset : undefined;
+    const selected = input.memoryPreset ?? named ?? (factory === 'sota' ? undefined : factory);
+    const next = selected === 'hyper-v2' || selected === 'fast-v3';
+    const preset = input.layers === 'hyper' && !next ? 'hyper' : selected;
+    if (preset !== undefined && !recallPresets.has(preset)) throw new TypeError('Unknown recall preset');
+    if (input.layers !== undefined && input.layers !== 'hyper') throw new TypeError('Unknown memory layers');
+    const options = {...input};
+    if (named) delete options.preset;
+    if (preset) {
+        options.roleAwarePacking ??= true;
+        options.sessionDiversity ??= true;
+        options.adaptiveDepth ??= true;
+        options.temporalHeaders ??= true;
+    }
+    if (next) {
+        options.evidenceLedger ??= true;
+        options.assistantFullReveal ??= true;
+        options.bridgeExpansion ??= true;
+        options.calibratedAbstention ??= true;
+    }
+    if (preset === 'hyper-v2') {
+        options.l1ZoomIn ??= true;
+        options.l1DenseRanking ??= true;
+        options.l1BudgetRatio ??= 0.72;
+    }
+    if (preset === 'hyper' || preset === 'hyper-v2' || options.l1ZoomIn || options.l1DenseRanking) options.layers = 'hyper';
+    const strictSources = next || enhancedFlags.some(flag => options[flag]);
+    const enhanced = preset || options.roleAwarePacking || options.sessionDiversity || options.temporalHeaders ||
+        options.adaptiveDepth || strictSources;
+    if (enhanced && (options.budgetTokens === undefined || strictSources && options.budgetTokens === null) && options.preset === undefined) {
+        options.budgetTokens = preset === 'hyper-v2' ? 12000 : preset === 'hyper' ? 8000 : 4000;
+    }
+    return {options, enhanced, strictSources};
+}
 
 export class MemoryEngine {
     #storage;
@@ -394,9 +436,15 @@ export class MemoryEngine {
         return {...state, keys, keyIds: new Set(visible.items.map(item => derivedKey(item.row)).filter(Boolean))};
     }
 
-    async #readDerived(tx, scope, state, model, history) {
+    async #readDerived(tx, scope, state, model, history, sourceClock) {
         const layers = await derivedLayers(tx, scope, state.spans, (tx, key) => this.#index.loadDerived(tx, key));
         const merged = mergeDerived(layers, scope, state);
+        if (sourceClock) {
+            // Gate aliases and endpoints before graph canonicalization. An
+            // earlier edge must not inherit a name from a later report.
+            const allowed = row => row.sourceIds.every(id => state.known.has(id) && sourceClock.allows(state.known.get(id)));
+            for (const key of ['entities', 'relations', 'units', 'summaries']) merged[key] = merged[key].filter(allowed);
+        }
         const visible = visibleDerived(merged, scope, history);
         const keys = await this.#index.readKeys(tx, scope, state, layers, model);
         return {merged, visible, keys};
@@ -424,25 +472,15 @@ export class MemoryEngine {
         const pack = await this.recall(query, {...fixed, retrievalStage: 'S3-A',
             [deterministicPlan]: mode === 'deterministic' || mode === 'adaptive' && !this.#reflector});
         const reflection = await this.#reflect(query, pack, {...options, referenceTime: options.referenceTime ?? options.queryTime ?? fixed.asOf});
-        const abstention = assessAbstention(query, pack, {threshold: options.abstentionThreshold});
+        const abstention = pack.abstention ?? assessAbstention(query, pack, {threshold: options.abstentionThreshold});
         return {...reflection, abstention, shouldAbstain: abstention.shouldAbstain, confidence: abstention.confidence};
     }
 
     async recall(query, options = {}) {
         if (typeof query !== 'string') throw new TypeError('query must be a string');
-        const namedPreset = ['fast-v2', 'hyper'].includes(options.preset) ? options.preset : undefined;
-        if (namedPreset) options = {...options, preset: undefined};
-        const factoryPreset = this.#recallPreset === 'sota' ? undefined : this.#recallPreset;
-        const preset = options.layers === 'hyper' ? 'hyper' : options.memoryPreset ?? namedPreset ?? factoryPreset;
-        if (preset !== undefined && !['fast-v2', 'hyper'].includes(preset)) throw new TypeError('Unknown recall preset');
-        if (preset) options = {...options, roleAwarePacking: options.roleAwarePacking ?? true,
-            sessionDiversity: options.sessionDiversity ?? true, adaptiveDepth: options.adaptiveDepth ?? true,
-            temporalHeaders: options.temporalHeaders ?? true, layers: options.layers ?? (preset === 'hyper' ? 'hyper' : undefined)};
-        if (options.layers !== undefined && options.layers !== 'hyper') throw new TypeError('Unknown memory layers');
-        const enhanced = preset || options.roleAwarePacking || options.sessionDiversity || options.temporalHeaders || options.adaptiveDepth;
-        if (enhanced && options.budgetTokens === undefined && options.preset === undefined) {
-            options = {...options, budgetTokens: preset === 'hyper' ? 8000 : 4000};
-        }
+        const resolved = recallOptions(options, this.#recallPreset);
+        options = resolved.options;
+        const {enhanced} = resolved;
         checkRecallOptions(options);
         const gatedReader = this.#reranker && (options.budgetTokens !== undefined || options.preset !== undefined);
         const stage = options.retrievalStage ?? ((gatedReader || this.#recallPreset === 'sota') && !enhanced ? 'S3-C' : 'S2-D');
@@ -465,7 +503,8 @@ export class MemoryEngine {
             let prepared = isLegacy ? state.index.prepare(searchQuery, {allowed: new Set(state.active.keys()), temporal, referenceTime}) : null;
             const history = options.history === true || options.temporal?.history === true || plan?.intent === 'historical_evolution' ||
                 (plan?.windows.length ?? prepared?.clock.windows.length) > 1;
-            let {merged, visible, keys} = await this.#readDerived(tx, scope, state, model, history);
+            const sourceClock = resolved.strictSources && temporalPlan('', options.temporal, referenceTime);
+            let {merged, visible, keys} = await this.#readDerived(tx, scope, state, model, history, sourceClock);
             visible = {...visible, items: visible.items.filter(({row}) => !row.observation &&
                 (!enhanced || row.sourceIds.every(id => state.known.has(id))))};
             if (scope.procedural || state.active.values().some(event => event.metadata.memoryType === 'feedback') ||
@@ -499,6 +538,7 @@ export class MemoryEngine {
             const input = {query, plan, stage, state, keys, visible, merged,
                 encoder: this.#encoder, reranker: this.#reranker, model, history, referenceTime, scope, limits, limit, options};
             const pack = await (options.kinds ? recallScopedUnits(input) : recallFive(input));
+            if (options.evidenceLedger || options.calibratedAbstention) await groundRecall(pack, input);
             if (stage === 'S3-B' || stage === 'S3-C') {
                 const reflectionMode = options.reflectionMode ?? (this.#reflector && assistReader ? 'adaptive' : 'deterministic');
                 pack.reflection = await this.#reflect(query, pack, {...options, referenceTime, reflectionMode});
@@ -507,7 +547,7 @@ export class MemoryEngine {
                 pack.trace.contextBytes = bytes(pack.contextText);
                 pack.trace.contextTokens = limits.countTokens(pack.contextText);
             }
-            if (stage === 'S3-C') {
+            if (stage === 'S3-C' && !options.calibratedAbstention) {
                 pack.abstention = assessAbstention(query, pack, {threshold: options.abstentionThreshold});
                 pack.confidence = pack.abstention.confidence;
                 pack.shouldAbstain = pack.abstention.shouldAbstain;
@@ -586,9 +626,12 @@ export class MemoryEngine {
         pack.trace.primarySourceIds = pack.l2Evidence.map(row => row.sourceId);
         if (enhanced) await renderRoleContext(pack, {state, primary: chosen, primaryIds: pack.trace.primarySourceIds,
             neighborIds: [], clock: prepared.clock, plan, query, weights: prepared.weights, summaries: merged.summaries,
-            referenceTime, limits, order: prepared.clock.order, options});
+            referenceTime, limits, order: prepared.clock.order, options, reranker: this.#reranker});
         else if (limits.countTokens) renderContext(pack, {state: withSources, primaryIds: pack.trace.primarySourceIds,
             neighborIds: [], limits, order: prepared.clock.order});
+        if (options.evidenceLedger || options.calibratedAbstention) {
+            await groundRecall(pack, {query, state, plan, options, referenceTime, limits});
+        }
         return pack;
     }
 

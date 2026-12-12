@@ -186,3 +186,92 @@ export function assessAbstention(query, pack, {threshold = abstentionThreshold, 
     if (competingActor(gate, actorGap, actorSupport)) reasons.push('competing_actor_gate');
     return gate;
 }
+
+function openAdvice(query, intent, ordinals) {
+    if (intent === 'profile_preference' || /\b(?:prefer\w*|favou?rites?|enjoy\w*|do I like)\b|偏好|喜好|喜欢/iu.test(query)) return true;
+    // A request for new advice has no historical premise. Recalling advice
+    // already given ("what did you suggest?") still requires a source.
+    if (/(?:^|[,;.]\s*|\b(?:can|could|would) you\s+)(?:please\s+)?(?:suggest|recommend|brainstorm|advise)\b/iu.test(query)) return true;
+    if (ordinals.length || /\b(?:did|was|were|had|previously|last time|you (?:suggested|recommended|gave))\b|之前|上次|曾经/iu.test(query)) return false;
+    return /\b(?:suggest|recommend|brainstorm|advise|ideas?|suggestions?|recommendations?|advice|tips|should I|could I)\b|推荐|建议|主意|我该/iu.test(query);
+}
+
+// An assistant's actual answer need not repeat "you recommended". Similarly,
+// a cited "moved" can support "move" even when the exact word is absent.
+function supportedWording(missing, items) {
+    if (!missing.length) return false;
+    const attribution = /^(?:recommend|suggest|give|provide|share|show|write|之前|曾经|列出|写|给|分享|推荐|提供)$/u;
+    if (missing.every(term => attribution.test(term)) && items.some(item => item.role === 'assistant')) return true;
+    if (!missing.every(term => /^[a-z]{3,}$/u.test(term))) return false;
+    const words = new Set(items.flatMap(item => terms(item.text)));
+    return missing.every(term => words.has(term + (term.endsWith('e') ? 'd' : 'ed')));
+}
+
+// Prefer an actual numbered line to a passing reference in the introduction.
+// A number at the end of a sentence ("I turned 27.") is not a list marker.
+export function ordinalAnchors(text, ordinals) {
+    const anchors = [];
+    for (const n of ordinals) {
+        const label = '(?:#\\s*' + n + '(?!\\d)|第\\s*' + n + '(?!\\d)|\\b(?:parameter|item|step)\\s*#?' +
+            n + '\\b|\\b' + n + '(?:st|nd|rd|th)\\b)';
+        const item = '(?:' + n + '[.)）、:：](?!\\d)|' + label + ')';
+        const line = new RegExp('^[ \\t]*(?:[-*•]\\s*)?(?:\\*\\*)?' + item, 'imu');
+        const hit = line.exec(text) ?? new RegExp(label + '|[:：]\\s*' + item, 'iu').exec(text);
+        if (hit) anchors.push(hit.index + hit[0].length - hit[0].trimStart().length);
+    }
+    return anchors;
+}
+
+// A heading may exist only in the immediately preceding user request. Require
+// the complete topic there and every requested item in its own packed reply.
+function pairedOrdinal(rows, {alignment, signals}) {
+    for (const row of rows) {
+        if (row.role !== 'user' || !row.premiseOf) continue;
+        const words = textFeatures(row.text).features;
+        if (!alignment.queryTerms.every(term => words.has(term))) continue;
+        const answers = rows.filter(other => other.sourceId === row.premiseOf && other.role === 'assistant');
+        if (signals.ordinals.every(n => answers.some(answer => ordinalAnchors(answer.text, [n]).length))) {
+            return [row.sourceId, row.premiseOf];
+        }
+    }
+}
+
+export function assessNearMissAbstention(query, pack, ledger, options = {}) {
+    const {primaryScores, plan} = options;
+    const input = primaryScores ? {...pack, trace: {...pack.trace, packing: {...pack.trace?.packing, primaryScores}}} : pack;
+    const gate = assessAbstention(query, input, options);
+    const {nearMissRisk, coverageRatio, ordinalTargetFound, missingSalientTerms} = ledger.alignment;
+    const {features, reasons} = gate;
+    Object.assign(features, {nearMissRisk, coverageRatio, ordinalTargetFound});
+    if (openAdvice(query, plan?.intent ?? pack.trace?.queryPlan?.intent, ledger.signals.ordinals)) {
+        reasons.push('open_advice_or_preference');
+        return {...gate, shouldAbstain: false, confidence: Math.max(0.8, gate.confidence)};
+    }
+    const ordinalPair = !ordinalTargetFound && pairedOrdinal(pack.l2Evidence, ledger);
+    if (ordinalPair) {
+        reasons.push('paired_ordinal');
+        features.ordinalPair = ordinalPair;
+        const confidence = Math.max(0.8, gate.confidence);
+        return {...gate, shouldAbstain: confidence < gate.threshold, confidence};
+    }
+    const factual = !ordinalTargetFound || ledger.signals.needsCount || ledger.signals.needsSum ||
+        /\b(?:who|what|when|where|which|why|whose|did|my|our|how (?:much|many|long|often|old)|remind me)\b|我|谁|什么|哪里|哪[个天里家]|何时|多久|多少/iu.test(query);
+    // Cross-encoder and lexical support may rescue paraphrases, but never a
+    // missing list item. Do not use fusion rank as a probability.
+    const wording = supportedWording(missingSalientTerms, ledger.matchedItems.length ? ledger.matchedItems : evidenceRows(pack));
+    const supported = nearMissRisk === 'low' || wording || coverageRatio > 0 &&
+        !missingSalientTerms.some(term => /\d/u.test(term)) && (features.topScore >= 0.8 || features.lexicalCoverage >= 0.8);
+    if (factual && nearMissRisk === 'high' && (!ordinalTargetFound || !supported)) {
+        reasons.push('near_miss_missing_target');
+        if (!ordinalTargetFound) reasons.push('missing_ordinal_target');
+        return {...gate, shouldAbstain: true, confidence: Math.min(gate.confidence, 0.2 * coverageRatio)};
+    }
+    // A cited timeline item can cover the question even when its L2 didn't
+    // fit. Keep the existing competing-actor veto and caller's threshold.
+    if (supported && (ledger.sourceIds.length || wording) && !reasons.includes('competing_actor_gate')) {
+        if (wording) reasons.push('supported_wording');
+        const confidence = Math.max(gate.confidence, 0.8);
+        return {...gate, confidence, shouldAbstain: confidence < gate.threshold};
+    }
+    return gate;
+}
