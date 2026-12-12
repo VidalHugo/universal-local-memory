@@ -21,7 +21,7 @@ import {reflectPack, reflectionContext, ReflectionAssistant} from './reflect.mjs
 import {assessAbstention, evidenceRows} from './abstention.mjs';
 import {needsAssistedReflection} from './reflection-policy.mjs';
 import {assistReader} from './abstention-threshold.mjs';
-import {ingestTrajectory, consolidateProcedures, recordFeedback, feedbackIndex, utilityView, matchScope} from './procedural.mjs';
+import {ingestTrajectory, consolidateProcedures, recordFeedback, feedbackIndex, utilityView, matchScope, procedureWarning} from './procedural.mjs';
 import {procedureDependencyView, listStaleProcedures, repairStaleProcedures} from './procedural-repair.mjs';
 import {checkRecallOptions, recallScopedUnits} from './scoped-recall.mjs';
 import {advanceWindowProgress, readStatsCached, readTimeline, warmStats} from './inspection.mjs';
@@ -33,6 +33,7 @@ const allTimes = 8.64e15;
 const deterministicPlan = Symbol('deterministic reflection plan');
 const recallPresets = new Set(['fast-v2', 'fast-v3', 'hyper', 'hyper-v2']);
 const enhancedFlags = ['evidenceLedger', 'l1ZoomIn', 'l1DenseRanking', 'assistantFullReveal', 'bridgeExpansion', 'calibratedAbstention'];
+const scopedView = options => ['principal', 'branch', 'asOf', 'knownAt'].some(field => field in options);
 
 function recallOptions(input, factory) {
     for (const flag of enhancedFlags) {
@@ -130,12 +131,12 @@ export class MemoryEngine {
     }
 
     listStaleProcedures(options = {}) {
-        return listStaleProcedures(this.#storage, {...scopeOf(options, this.#now()), procedural: true}, options);
+        return listStaleProcedures(this.#storage, {...scopeOf(options, this.#now()), procedural: true, strictSources: true}, options);
     }
 
     repairStaleProcedures(options = {}) {
         return this.#integrate(() => {
-            const now = this.#now(), scope = {...scopeOf(options, now), procedural: true};
+            const now = this.#now(), scope = {...scopeOf(options, now), procedural: true, strictSources: true};
             if (scope.asOf !== now || scope.knownAt !== now) throw new Error('Repair requires the current branch view');
             const model = options.extractor ?? options.reflector ?? this.#repairModel;
             return repairStaleProcedures(this.#storage, scope, {...options, extractor: model?.extract ?? model, now: () => this.#now()});
@@ -144,7 +145,7 @@ export class MemoryEngine {
 
     async listUnits(options = {}) {
         checkRecallOptions(options);
-        const scope = {...scopeOf(options, this.#now()), procedural: true};
+        const scope = {...scopeOf(options, this.#now()), procedural: true, strictSources: true};
         return this.#storage.transaction('readonly', async tx => {
             const state = await view(tx, scope);
             const merged = mergeDerived(await derivedLayers(tx, scope, state.spans), scope, state);
@@ -256,7 +257,7 @@ export class MemoryEngine {
                 right: [...r.active.values()].filter(event => !l.active.has(event.id))};
             if (options.procedural) {
                 const current = async (scope, state) => {
-                    const scoped = {...scope, procedural: true};
+                    const scoped = {...scope, procedural: true, strictSources: true};
                     const merged = mergeDerived(await derivedLayers(tx, scoped, state.spans), scoped, state);
                     const rows = projectUnits(visibleDerived(merged, scoped, false), merged, state, scoped,
                         {kinds: ['procedure'], includeStale: true}).items;
@@ -268,7 +269,7 @@ export class MemoryEngine {
             }
             if (options.observations) {
                 const observations = async (scope, state) => {
-                    const merged = mergeDerived(await derivedLayers(tx, scope, state.spans), scope, state);
+                    const merged = mergeDerived(await derivedLayers(tx, scope, state.spans), {...scope, strictSources: true}, state);
                     return merged.summaries.filter(row => row.observation && row.sourceIds.every(id => state.active.has(id)));
                 };
                 const [one, two] = await Promise.all([observations(a, l), observations(b, r)]);
@@ -325,10 +326,19 @@ export class MemoryEngine {
 
     async warmIndexes(options = {}) {
         const scope = scopeOf(options, this.#now()), model = this.#model();
+        const scoped = scopedView(options);
         return this.#updateIndexes(async tx => {
-            const annVectors = model ? await this.#index.persistAnn(tx, scope.namespace, model) : 0;
-            const keyAnnVectors = model ? await this.#index.persistAnn(tx, scope.namespace, keyModel(model)) : 0;
-            await warmStats(tx, scope, options, this.#statsConfig(scope));
+            let annVectors = model ? await this.#index.persistAnn(tx, scope.namespace, model) : 0;
+            let keyAnnVectors = model ? await this.#index.persistAnn(tx, scope.namespace, keyModel(model)) : 0;
+            const state = await warmStats(tx, scope, options, this.#statsConfig(scope));
+            // Only a namespace-wide maintenance call reports physical index
+            // sizes. A scoped caller sees spans from its own projection.
+            if (model && scoped) {
+                const {active, vectors, keys, keyIds} = await this.#vectorInput(tx, scope, model, state);
+                const spans = (ids, index) => ids.keys().reduce((n, id) => n + (index.get(id)?.length ?? 0), 0);
+                annVectors = spans(active, vectors);
+                keyAnnVectors = spans(keyIds, keys.vectors);
+            }
             return {annVectors, keyAnnVectors, statsCached: true, procedureGraphCached: true};
         });
     }
@@ -453,19 +463,18 @@ export class MemoryEngine {
 
     async #vectorInput(tx, scope, model, state) {
         state ??= await this.#index.read(tx, scope, model);
-        const {visible, keys} = await this.#readDerived(tx, scope, state, model, true);
+        const {visible, keys} = await this.#readDerived(tx, {...scope, strictSources: true}, state, model, true);
         return {...state, keys, keyIds: new Set(visible.items.map(item => derivedKey(item.row)).filter(Boolean))};
     }
 
-    async #readDerived(tx, scope, state, model, history, sourceClock) {
+    async #projectDerived(tx, scope, state) {
         const layers = await derivedLayers(tx, scope, state.spans, (tx, key) => this.#index.loadDerived(tx, key));
         const merged = mergeDerived(layers, scope, state);
-        if (sourceClock) {
-            // Gate aliases and endpoints before graph canonicalization. An
-            // earlier edge must not inherit a name from a later report.
-            const allowed = row => row.sourceIds.every(id => state.known.has(id) && sourceClock.allows(state.known.get(id)));
-            for (const key of ['entities', 'relations', 'units', 'summaries']) merged[key] = merged[key].filter(allowed);
-        }
+        return {merged, layers};
+    }
+
+    async #readDerived(tx, scope, state, model, history) {
+        const {merged, layers} = await this.#projectDerived(tx, scope, state);
         const visible = visibleDerived(merged, scope, history);
         const keys = await this.#index.readKeys(tx, scope, state, layers, model);
         return {merged, visible, keys};
@@ -509,6 +518,7 @@ export class MemoryEngine {
         if (options.expandNeighbors !== undefined && ![0, 1].includes(options.expandNeighbors)) throw new RangeError('expandNeighbors must be 0 or 1');
         const scope = scopeOf(options, this.#now());
         scope.procedural = ['scopeContext', 'kinds', 'includeStale'].some(key => options[key] !== undefined);
+        scope.strictSources = resolved.strictSources || scope.procedural;
         const limits = await contextBudget(stage.startsWith('S3-') ? {preset: 'balanced', ...options} : options);
         const budget = limits.budget, limit = count(options.limit ?? (limits.countTokens ? 10 : 3), 'limit');
         const model = options.semantic === false ? null : this.#model();
@@ -524,8 +534,8 @@ export class MemoryEngine {
             let prepared = isLegacy ? state.index.prepare(searchQuery, {allowed: new Set(state.active.keys()), temporal, referenceTime}) : null;
             const history = options.history === true || options.temporal?.history === true || plan?.intent === 'historical_evolution' ||
                 (plan?.windows.length ?? prepared?.clock.windows.length) > 1;
-            const sourceClock = resolved.strictSources && temporalPlan('', options.temporal, referenceTime);
-            let {merged, visible, keys} = await this.#readDerived(tx, scope, state, model, history, sourceClock);
+            scope.sourceClock = scope.strictSources && options.temporal && temporalPlan('', options.temporal, referenceTime);
+            let {merged, visible, keys} = await this.#readDerived(tx, scope, state, model, history);
             visible = {...visible, items: visible.items.filter(({row}) => !row.observation &&
                 (!enhanced || row.sourceIds.every(id => state.known.has(id))))};
             if (scope.procedural || state.active.values().some(event => event.metadata.memoryType === 'feedback') ||
@@ -533,7 +543,7 @@ export class MemoryEngine {
                 let dependencies = merged;
                 if (!scope.procedural && state.spans.length > 1) {
                     const frozen = {...scope, procedural: true};
-                    dependencies = mergeDerived(await derivedLayers(tx, frozen, state.spans), frozen, state);
+                    dependencies = (await this.#projectDerived(tx, frozen, state)).merged;
                     const isLearned = item => isLearnedProcedure(item.row);
                     visible = {...visible, items: [...visible.items.filter(item => !isLearned(item)),
                         ...visibleDerived(dependencies, scope, history).items.filter(isLearned)]};
@@ -541,7 +551,7 @@ export class MemoryEngine {
                 visible = projectUnits(visible, dependencies, state, scope, options);
                 const omitted = visible.omitted;
                 const filter = rows => new Map([...rows].filter(([id, event]) => !omitted.has(id) && event.metadata.memoryType !== 'feedback'));
-                state = {...state, active: filter(state.active), known: filter(state.known),
+                state = {...state, active: filter(state.active), known: filter(state.known), warnings: visible.warnings,
                     retired: new Set([...state.retired].filter(id => !omitted.has(id)))};
                 // Retired evidence can be cited by a current repaired procedure.
                 const evidence = filter(merged.evidence);
@@ -669,8 +679,12 @@ export class MemoryEngine {
     }
 
     async exportSnapshot(options = {}) {
+        const full = options.full === true;
+        if (full && scopedView(options)) {
+            throw new TypeError('A full snapshot cannot include a principal, branch or time cutoff');
+        }
         const scope = scopeOf(options, this.#now());
-        return this.#storage.transaction('readonly', tx => readSnapshot(tx, scope, options.full === true));
+        return this.#storage.transaction('readonly', tx => readSnapshot(tx, scope, full));
     }
 
     async importSnapshot(snapshot, options = {}) {
@@ -700,17 +714,24 @@ function writeMode(value) {
 }
 
 function projectUnits(visible, merged, state, scope, options) {
-    const feedback = feedbackIndex(state.active, merged.units);
-    const {procedures} = procedureDependencyView(merged, state, scope);
-    const omitted = new Set(), retained = new Set(), items = [];
+    // Feedback affects both scores and quoted failure reasons. Apply explicit
+    // session, sequence and date filters before deriving either.
+    const clock = scope.sourceClock || options.temporal && temporalPlan('', options.temporal, scope.asOf);
+    const feedback = feedbackIndex(state.active, merged.units, clock);
+    const {procedures} = procedureDependencyView(merged, state, scope, clock);
+    const omitted = new Set(), retained = new Set(), items = [], warnings = new Map();
     for (const {row: original, group} of visible.items) {
         if (options.kinds && !options.kinds.includes(original.kind)) continue;
         let row = original;
         const scoped = row.scopeConditions && Object.keys(row.scopeConditions).length > 0;
         if (scope.procedural && (row.kind === 'procedure' || scoped) || options.proceduralFraming && row.kind === 'procedure' ||
-            isLearnedProcedure(row) || feedback.has(row.id)) {
+            isLearnedProcedure(row) || row.kind && feedback.has(row.id)) {
             const match = options.scopeContext ? matchScope(row.scopeConditions ?? {}, options.scopeContext) : {compatible: true, multiplier: 1};
-            row = {...row, ...procedures.get(row.id), ...utilityView(row, feedback, options.scopeContext, state.active)};
+            // IDs are unique only within each derived table. A dependency
+            // projection can annotate a procedure, never replace its content.
+            const status = row.kind === 'procedure' && procedures.get(row.id);
+            row = {...row, ...(status && {status: status.status, needsVerification: status.needsVerification,
+                staleReasons: status.staleReasons}), ...utilityView(row, feedback, options.scopeContext, state.active)};
             if (!match.compatible || row.status === 'stale' && !options.includeStale) {
                 for (const id of row.sourceIds) omitted.add(id);
                 continue;
@@ -720,12 +741,18 @@ function projectUnits(visible, merged, state, scope, options) {
             const utilityMultiplier = (0.2 + 1.6 * row.effectiveUtility) * (row.cautionary ? 0.4 : 1);
             row.rankingMultiplier = match.multiplier * utilityMultiplier * recencyFactor * (row.status === 'stale' ? 0.05 : 1);
         }
-        for (const id of row.sourceIds) retained.add(id);
+        // Bind a warning to the execution trace itself. A small reader budget
+        // can omit the full procedure or show only an observation of the run.
+        const warning = options.proceduralFraming && group === 'procedures' && procedureWarning(row, options.chinese);
+        for (const id of row.sourceIds) {
+            retained.add(id);
+            if (warning && state.active.get(id)?.metadata.memoryType === 'trajectory') warnings.set(id, warning);
+        }
         items.push({row, group});
     }
     for (const id of retained) omitted.delete(id);
     for (const event of state.active.values()) {
         if (event.metadata.memoryType === 'trajectory' && !retained.has(event.id)) omitted.add(event.id);
     }
-    return {...visible, items, omitted};
+    return {...visible, items, omitted, warnings};
 }

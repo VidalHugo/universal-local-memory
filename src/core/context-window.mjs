@@ -5,8 +5,11 @@ import {formatProceduralDirective} from './procedural.mjs';
 const presets = {compact: 700, balanced: 2000, deep: 4000};
 const iso = n => new Date(n).toISOString().slice(0, 10);
 
-// Keep literal control-token spellings in conversations as JSON string data.
-export const escapeTokenMarkers = text => text.replaceAll('<|', '\\u003c|');
+// Keep token markers and Unicode line breaks as data, including in JSON
+// strings (JSON.stringify leaves the Unicode separators verbatim).
+export const escapeTokenMarkers = text => text.replaceAll('<|', '\\u003c|')
+    .replace(/[\u0085\u2028\u2029]/gu, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
+export const contextLine = text => escapeTokenMarkers(text.replace(/[\r\n]+/gu, ' '));
 
 export async function contextBudget(options) {
     if (options.preset !== undefined && !Object.hasOwn(presets, options.preset)) throw new RangeError('Unknown budget preset');
@@ -66,15 +69,12 @@ export function completesDialogue(origin, neighbor, offset) {
 const layers = ['memoryUnits', 'procedures', 'relations', 'historicalStates', 'l1Episodes', 'l0Profiles'];
 const groups = {memoryUnits: 'Memory', procedures: 'Procedure', relations: 'Relation', historicalStates: 'Previous',
     l1Episodes: 'Observation', l0Profiles: 'Profile'};
-function contextJson(values, options) {
-    const json = JSON.stringify(values);
-    return options?.proceduralFraming ? escapeTokenMarkers(json) : json;
-}
+const contextJson = values => escapeTokenMarkers(JSON.stringify(values));
 export function formatDerived(row, group, options) {
     if (group === 'procedures' && options?.proceduralFraming === true) return formatProceduralDirective(row, options);
     const interval = row.eventTime ? ' Event ' + iso(row.eventTime.from) + '…' + iso(row.eventTime.to) :
         row.validFrom == null ? '' : ' From ' + iso(row.validFrom) + (row.validTo == null ? '' : ' until ' + iso(row.validTo));
-    return groups[group] + interval + ' ' + contextJson([row.content, row.sourceIds], options);
+    return groups[group] + interval + ' ' + contextJson([row.content, row.sourceIds]);
 }
 
 // Charge exactly the string delivered to the reader, including dates, labels,
@@ -82,8 +82,8 @@ export function formatDerived(row, group, options) {
 export function renderContext(pack, {state, primaryIds, neighborIds, limits, order, grow = false, gated = false, options}) {
     const {tokens = Infinity, budget, countTokens} = limits;
     const lines = [], sources = new Map(), keep = new Set();
-    const formatSource = row => contextJson([row.sourceId, iso(row.occurredAt), row.speaker, row.text,
-        ...(row.supersededBy ? ['superseded'] : [])], options);
+    const formatSource = row => (state.warnings?.get(row.sourceId) ?? '') + contextJson([row.sourceId, iso(row.occurredAt), row.speaker, row.text,
+        ...(row.supersededBy ? ['superseded'] : [])]);
     const fits = text => bytes(text) <= budget && countTokens(text) <= tokens;
     const append = line => {
         if (!fits([...lines, line].join('\n'))) return false;

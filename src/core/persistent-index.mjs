@@ -4,6 +4,8 @@ import {partitionKey} from './lineage.mjs';
 import {canRead, count} from './model.mjs';
 
 const formatVersion = 1;
+// V2 projections exclude future reports from scoped backlogs and stats.
+const projectionVersion = 2;
 
 export async function branchStamp(tx, scope, spans) {
     const versions = await Promise.all(spans.map(async ({branch, end, record}) => [branch, end, record.parentDerivedVersion,
@@ -60,14 +62,14 @@ export function withinBoundaries(scope, entry) {
 
 async function readProjection(tx, collection, scope, spans, stamp) {
     const entry = await tx.get(collection, scope.cacheKey ?? scope.key, scope.principal ?? 'snapshot');
-    if (entry?.formatVersion !== formatVersion || !withinBoundaries(scope, entry)) return null;
+    if (entry?.formatVersion !== projectionVersion || !withinBoundaries(scope, entry)) return null;
     return entry.stamp === (stamp ?? await branchStamp(tx, scope, spans)) ? entry : null;
 }
 
 async function writeProjection(tx, collection, scope, spans, data, {nextEffective, nextKnown}) {
     const stamp = await branchStamp(tx, scope, spans);
     const key = scope.cacheKey ?? scope.key, principal = scope.principal ?? 'snapshot';
-    const header = {formatVersion, stamp, asOf: scope.asOf, knownAt: scope.knownAt, nextEffective, nextKnown};
+    const header = {formatVersion: projectionVersion, stamp, asOf: scope.asOf, knownAt: scope.knownAt, nextEffective, nextKnown};
     await tx.put(collection, key, principal, {...header, ...data});
     // A stale-list read should never deserialize all healthy procedures or edges.
     if (collection === 'procGraphCache') await tx.put(collection, key + ':stale', principal, {...header, stale: data.stale});

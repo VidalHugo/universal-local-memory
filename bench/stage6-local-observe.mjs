@@ -61,7 +61,7 @@ export async function observeScopes(scopes, models, parallelCorpora=1) {
                     const started=performance.now();
                     const result = await engine.observeSessions({...observeConfig,principal:benchmarkPrincipal,countTokens,signal:models.signal});
                     record={scope:scope.id,modelKey,observerCode,observeConfig,initialIngestMs,ms:performance.now()-started,usage:result.usage,
-                        observations:result.summaries.length,snapshot:await engine.exportSnapshot({principal:benchmarkPrincipal,full:true})};
+                        observations:result.summaries.length,snapshot:await engine.exportSnapshot({full:true})};
                     await writeJson(file,record);
                 } finally { await close(); }
             }

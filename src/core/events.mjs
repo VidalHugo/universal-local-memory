@@ -17,6 +17,7 @@ export function branchSpans(tx, {namespace, branch}) {
 
 export async function readEvent(tx, namespace, id) {
     const ref = await tx.get('eventIds', namespace, id);
+    if (ref?.redacted) throw new Error('Event id already used with different content or scope');
     return ref && tx.get('events', partitionKey(namespace, ref.branch), sequenceKey(ref.seq));
 }
 

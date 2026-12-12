@@ -1,5 +1,6 @@
 import {abstentionThreshold, actorGap as defaultActorGap, actorSupport as defaultActorSupport} from './abstention-threshold.mjs';
 import {nameKey} from './entity-graph.mjs';
+import {supportedAnchors, targetPositions} from './ledger.mjs';
 import {textFeatures} from './text.mjs';
 
 const sentences = new Intl.Segmenter(undefined, {granularity: 'sentence'});
@@ -143,15 +144,22 @@ export function decision(gate, {threshold = abstentionThreshold, actorGap = defa
 
 // A ranking score after reciprocal rank fusion has no probabilistic meaning.
 // Use term support when a cross encoder is unavailable.
-export function assessAbstention(query, pack, {threshold = abstentionThreshold, actorGap = defaultActorGap, actorSupport = defaultActorSupport} = {}) {
-    const rows = evidenceRows(pack), visible = new Set(rows.map(row => row.sourceId));
+export function assessAbstention(query, pack, options = {}) {
+    return assessSupport(query, pack, options);
+}
+
+function assessSupport(query, pack, {threshold = abstentionThreshold, actorGap = defaultActorGap, actorSupport = defaultActorSupport}, alignment) {
+    const rows = evidenceRows(pack).map(row => row.speaker ? row : {...row, speaker: row.role ?? ''});
+    const visible = new Set(rows.map(row => row.sourceId));
     const packing = pack.trace?.packing ?? {};
     const scores = new Map((packing.primaryScores ?? []).filter(row => visible.has(row.sourceId) && Number.isFinite(row.relevance))
         .map(row => [row.sourceId, clamp(row.relevance)]));
     const subjects = requestedSpeakers(query, pack);
-    const participants = [...new Set([...rows.map(row => row.speaker), ...subjects])];
-    const q = terms(query).filter(term => !subjects.some(name => mentions(name, term)));
+    const participants = [...new Set([...rows.map(row => row.speaker).filter(Boolean), ...subjects])];
+    const anchors = !scores.size && alignment?.queryTerms.length ? alignment.queryTerms : null;
+    const q = (anchors ?? terms(query)).filter(term => !subjects.some(name => mentions(name, term)));
     const overlap = text => {
+        if (anchors && q.length) return supportedAnchors(text, q).length / q.length;
         const words = new Set(terms(text));
         return q.length ? q.filter(term => words.has(term)).length / q.length : 0;
     };
@@ -160,6 +168,9 @@ export function assessAbstention(query, pack, {threshold = abstentionThreshold, 
     const coverage = clamp(packing.subQueryCount ? packing.subQueryCoverage ?? 0 : 1);
     let lexical = 0;
     for (const row of rows) lexical = Math.max(lexical, overlap(row.text));
+    // A timeline can cover the question across several turns, while actor
+    // attribution below must still be measured on each individual clause.
+    if (anchors && alignment.nearMissRisk === 'low') lexical = Math.max(lexical, alignment.coverageRatio);
     const sessions = Map.groupBy(rows.filter(row => row.sessionId), row => row.sessionId);
     const evidence = subjects.length ? rows.map(row => {
         const speakers = [...new Set(sessions.get(row.sessionId)?.map(turn => turn.speaker) ?? [])];
@@ -188,11 +199,12 @@ export function assessAbstention(query, pack, {threshold = abstentionThreshold, 
 }
 
 function openAdvice(query, intent, ordinals) {
-    if (intent === 'profile_preference' || /\b(?:prefer\w*|favou?rites?|enjoy\w*|do I like)\b|偏好|喜好|喜欢/iu.test(query)) return true;
     // A request for new advice has no historical premise. Recalling advice
     // already given ("what did you suggest?") still requires a source.
-    if (/(?:^|[,;.]\s*|\b(?:can|could|would) you\s+)(?:please\s+)?(?:suggest|recommend|brainstorm|advise)\b/iu.test(query)) return true;
-    if (ordinals.length || /\b(?:did|was|were|had|previously|last time|you (?:suggested|recommended|gave))\b|之前|上次|曾经/iu.test(query)) return false;
+    if (/(?:^|[,;.]\s*|\b(?:can|could|would) you\s+)(?:please\s+)?(?:suggest|recommend|brainstorm|advise)\b|^(?:请)?(?:再)?推荐(?:给)?我/iu.test(query)) return true;
+    if (ordinals.length) return false;
+    if (intent === 'profile_preference' || /\b(?:prefer\w*|favou?rites?|enjoy\w*|do I like)\b|偏好|喜好|喜欢/iu.test(query)) return true;
+    if (/\b(?:did|was|were|had|previously|last time|you (?:suggested|recommended|gave))\b|之前|上次|曾经/iu.test(query)) return false;
     return /\b(?:suggest|recommend|brainstorm|advise|ideas?|suggestions?|recommendations?|advice|tips|should I|could I)\b|推荐|建议|主意|我该/iu.test(query);
 }
 
@@ -207,19 +219,9 @@ function supportedWording(missing, items) {
     return missing.every(term => words.has(term + (term.endsWith('e') ? 'd' : 'ed')));
 }
 
-// Prefer an actual numbered line to a passing reference in the introduction.
-// A number at the end of a sentence ("I turned 27.") is not a list marker.
 export function ordinalAnchors(text, ordinals) {
-    const anchors = [];
-    for (const n of ordinals) {
-        const label = '(?:#\\s*' + n + '(?!\\d)|第\\s*' + n + '(?!\\d)|\\b(?:parameter|item|step)\\s*#?' +
-            n + '\\b|\\b' + n + '(?:st|nd|rd|th)\\b)';
-        const item = '(?:' + n + '[.)）、:：](?!\\d)|' + label + ')';
-        const line = new RegExp('^[ \\t]*(?:[-*•]\\s*)?(?:\\*\\*)?' + item, 'imu');
-        const hit = line.exec(text) ?? new RegExp(label + '|[:：]\\s*' + item, 'iu').exec(text);
-        if (hit) anchors.push(hit.index + hit[0].length - hit[0].trimStart().length);
-    }
-    return anchors;
+    const targets = targetPositions(text);
+    return ordinals.map(n => targets.get(n)).filter(Number.isFinite);
 }
 
 // A heading may exist only in the immediately preceding user request. Require
@@ -227,10 +229,9 @@ export function ordinalAnchors(text, ordinals) {
 function pairedOrdinal(rows, {alignment, signals}) {
     for (const row of rows) {
         if (row.role !== 'user' || !row.premiseOf) continue;
-        const words = textFeatures(row.text).features;
-        if (!alignment.queryTerms.every(term => words.has(term))) continue;
+        if (supportedAnchors(row.text, alignment.queryTerms).length !== alignment.queryTerms.length) continue;
         const answers = rows.filter(other => other.sourceId === row.premiseOf && other.role === 'assistant');
-        if (signals.ordinals.every(n => answers.some(answer => ordinalAnchors(answer.text, [n]).length))) {
+        if (signals.ordinals.every(n => answers.some(answer => targetPositions(answer.text).has(n)))) {
             return [row.sourceId, row.premiseOf];
         }
     }
@@ -239,11 +240,12 @@ function pairedOrdinal(rows, {alignment, signals}) {
 export function assessNearMissAbstention(query, pack, ledger, options = {}) {
     const {primaryScores, plan} = options;
     const input = primaryScores ? {...pack, trace: {...pack.trace, packing: {...pack.trace?.packing, primaryScores}}} : pack;
-    const gate = assessAbstention(query, input, options);
+    const gate = assessSupport(query, input, options, ledger.alignment);
     const {nearMissRisk, coverageRatio, ordinalTargetFound, missingSalientTerms} = ledger.alignment;
     const {features, reasons} = gate;
     Object.assign(features, {nearMissRisk, coverageRatio, ordinalTargetFound});
-    if (openAdvice(query, plan?.intent ?? pack.trace?.queryPlan?.intent, ledger.signals.ordinals)) {
+    const intent = plan?.intent ?? pack.trace?.queryPlan?.intent;
+    if (openAdvice(query, intent, ledger.signals.ordinals)) {
         reasons.push('open_advice_or_preference');
         return {...gate, shouldAbstain: false, confidence: Math.max(0.8, gate.confidence)};
     }
@@ -254,14 +256,16 @@ export function assessNearMissAbstention(query, pack, ledger, options = {}) {
         const confidence = Math.max(0.8, gate.confidence);
         return {...gate, shouldAbstain: confidence < gate.threshold, confidence};
     }
-    const factual = !ordinalTargetFound || ledger.signals.needsCount || ledger.signals.needsSum ||
-        /\b(?:who|what|when|where|which|why|whose|did|my|our|how (?:much|many|long|often|old)|remind me)\b|我|谁|什么|哪里|哪[个天里家]|何时|多久|多少/iu.test(query);
-    // Cross-encoder and lexical support may rescue paraphrases, but never a
-    // missing list item. Do not use fusion rank as a probability.
+    const {ordinals, needsCount, needsSum, needsOrder, needsDuration} = ledger.signals;
+    const factual = ordinals.length || needsCount || needsSum || needsOrder || needsDuration ||
+        /\b(?:who|what|when|where|which|why|whose|did|my|our|how (?:much|many|long|often|old)|remind me)\b|我|谁|什么|哪[个天里家儿]|何时|何处|多久|多少/iu.test(query);
+    // High similarity to a different entity or action cannot supply the
+    // missing target. Require a grounded ordinal, a direct match or an
+    // independently checkable wording variant.
     const wording = supportedWording(missingSalientTerms, ledger.matchedItems.length ? ledger.matchedItems : evidenceRows(pack));
-    const supported = nearMissRisk === 'low' || wording || coverageRatio > 0 &&
-        !missingSalientTerms.some(term => /\d/u.test(term)) && (features.topScore >= 0.8 || features.lexicalCoverage >= 0.8);
-    if (factual && nearMissRisk === 'high' && (!ordinalTargetFound || !supported)) {
+    const split = ledger.alignment.reasons.includes('terms_in_separate_items') && intent !== 'multi_hop';
+    const supported = ordinals.length ? ordinalTargetFound : !split && (nearMissRisk !== 'high' || wording);
+    if (factual && !supported) {
         reasons.push('near_miss_missing_target');
         if (!ordinalTargetFound) reasons.push('missing_ordinal_target');
         return {...gate, shouldAbstain: true, confidence: Math.min(gate.confidence, 0.2 * coverageRatio)};

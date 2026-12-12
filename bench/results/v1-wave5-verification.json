@@ -1,0 +1,201 @@
+{
+  "verifiedAt": "2026-12-12T07:35:22.672Z",
+  "node": "v24.19.0",
+  "baseHead": "7ecc4edfc0fe5b0649627e28a49ef9185b2d9dda",
+  "sourceSha256": "ebb7929a1bfa95c27b9e9d1825c3caa8c5c8c73353855da7e435cbeaf5a4553c",
+  "sourceManifest": "bench/files.mjs sourceManifest()",
+  "runtimeDependencies": {},
+  "tests": {
+    "command": "npm test",
+    "tests": 318,
+    "pass": 318,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "coverage": {
+    "command": "npm run test:coverage",
+    "tests": 318,
+    "pass": 318,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "lines": 99.34,
+    "branches": 94.9,
+    "functions": 98.1,
+    "modules": 59
+  },
+  "strictTypeScript": {
+    "version": "5.9.3",
+    "arguments": [
+      "--strict",
+      "--noEmit",
+      "--target",
+      "es2024",
+      "--module",
+      "nodenext",
+      "--moduleResolution",
+      "nodenext",
+      "types/index.d.ts",
+      "types/node.d.ts",
+      "types/ollama.d.ts",
+      "types/openai.d.ts",
+      "types/reranker.d.ts",
+      "types/server.d.ts",
+      "test/stage5-consumer.mts",
+      "test/stage6-consumer.mts",
+      "test/v1-consumer.mts"
+    ],
+    "exitCode": 0
+  },
+  "unusedAndUnreachableScan": {
+    "modules": 59,
+    "diagnostics": [
+      6133,
+      6192,
+      6196,
+      6198,
+      7027
+    ],
+    "findings": 0
+  },
+  "frozen": {
+    "base": "352870c760bf2d55447cde664866823a01cf6ff6",
+    "files": 41,
+    "worktreeSha256Matches": 41,
+    "committedDiffEmpty": true,
+    "workingDiffEmpty": true
+  },
+  "benchmarkSha256": {
+    "v1-hard-archetypes.json": "1f9564500915732c80e6549f001bf2b7e894110deae71ffe44931425f5e04c72",
+    "v1-scale-ann.json": "5b11df1054e032ad011152ceb357a889a309c82e230d59daaae90b2525768b64",
+    "v1-long-horizon.json": "9037d0d6508611e5d24d94ccba4de3b3b48294b7f7afb9704819228db7bdccc4"
+  },
+  "unchangedHardScriptSha256": "1d51949c6d66ff8f2668888fad46d50e88d0fe324e5ec5c0472325b09fc8c56e",
+  "unchangedHardFixtureSha256": "b6655bcf731a2ec0bf1cdf37849fbb7086e968cbe06679b577626646c8c57218",
+  "changes": {
+    "fast-v3": {
+      "priorLedgerMisses": [
+        "cycling",
+        "scholarship",
+        "pottery-show",
+        "draft"
+      ],
+      "priorFalseAbstentions": [
+        "kayak",
+        "lodging",
+        "gallery",
+        "print",
+        "camera",
+        "walks",
+        "palette",
+        "postcard",
+        "morning",
+        "light",
+        "village",
+        "venue-zh"
+      ],
+      "ledgerExact": {
+        "passed": 32,
+        "total": 32
+      },
+      "falseAbstentions": {
+        "passed": 0,
+        "total": 48
+      },
+      "calls": 62,
+      "maxTokens": 500,
+      "maxBytes": 1266
+    },
+    "hyper-v2": {
+      "priorLedgerMisses": [
+        "cycling",
+        "scholarship",
+        "stamps",
+        "novels",
+        "pottery-show",
+        "draft"
+      ],
+      "priorFalseAbstentions": [
+        "kayak",
+        "lodging",
+        "gallery",
+        "print",
+        "postcard",
+        "morning",
+        "light",
+        "village",
+        "venue-zh"
+      ],
+      "ledgerExact": {
+        "passed": 32,
+        "total": 32
+      },
+      "falseAbstentions": {
+        "passed": 0,
+        "total": 48
+      },
+      "calls": 62,
+      "maxTokens": 894,
+      "maxBytes": 2225
+    }
+  },
+  "longHorizon": {
+    "output": "v1-long-horizon.json",
+    "matchedFrozenCorpusHashes": 3,
+    "scriptSha256": "4bbc70099e95eb04d3491f81d162a34b79363ccbe3f86f1ac3379c3112c69909"
+  },
+  "stage7Preflight": {
+    "offline": true,
+    "externalRequests": 0,
+    "gpuStarted": false,
+    "inputsReady": false,
+    "missing": [
+      ".cache/longmemeval_s_cleaned.json",
+      ".cache/bench/stage5-public/evaluate_qa.py",
+      ".cache/bench/stage5-public/print_qa_metrics.py",
+      ".cache/bench/stage5-public/venv/Scripts/python.exe",
+      ".cache/bench/stage5-public/text-embedding-3-small.sqlite"
+    ],
+    "tracks": [
+      {
+        "track": "hyper-v2",
+        "fixture": {
+          "l2Excerpts": 2,
+          "tokens": 286,
+          "observations": 2,
+          "reranker": "heuristic",
+          "ledger": {
+            "included": true,
+            "tokens": 35,
+            "sections": [
+              "sum"
+            ],
+            "nearMissRisk": "low"
+          },
+          "billingChecks": 1
+        }
+      },
+      {
+        "track": "fast-v3",
+        "fixture": {
+          "l2Excerpts": 2,
+          "tokens": 148,
+          "observations": 0,
+          "reranker": "heuristic",
+          "ledger": {
+            "included": true,
+            "tokens": 35,
+            "sections": [
+              "sum"
+            ],
+            "nearMissRisk": "low"
+          },
+          "billingChecks": 1
+        }
+      }
+    ]
+  }
+}

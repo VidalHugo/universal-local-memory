@@ -11,7 +11,7 @@ const asRef = ref => typeof ref === 'string' ? {kind: 'unit', id: ref} : ref;
 
 // The projection is local to one branch, principal and pair of time cutoffs.
 // Only identifiers from the filtered revision log are used to resolve an edge.
-export function procedureDependencyView(merged, state, scope) {
+export function procedureDependencyView(merged, state, scope, clock) {
     const records = {unit: byId(merged.units), relation: byId(merged.relations), entity: byId(merged.entities),
         source: state.known};
     const next = {unit: new Map(), relation: new Map(), source: new Map()};
@@ -57,7 +57,12 @@ export function procedureDependencyView(merged, state, scope) {
         else if (kind === 'source' && erased.has(end)) cause = 'invalidated';
         else if (!row && !(kind === 'source' && existingSources.has(end))) cause = 'unavailable';
         else if (row?.validFrom > scope.asOf || (row?.validTo != null && row.validTo <= scope.asOf)) cause = 'outside-validity';
-        else if (end !== id) { cause = 'superseded'; replacedBy = end; }
+        else if (end !== id) {
+            cause = 'superseded';
+            // Keep the stale warning even if the replacing report belongs
+            // to a session or time range excluded by this recall.
+            if (kind !== 'source' || !clock || row && clock.allows(row)) replacedBy = end;
+        }
         const reason = cause && {dependencyKind: kind, dependencyId: id, cause, replacedBy};
         memo.set(key, reason);
         return reason;
@@ -75,7 +80,9 @@ export function procedureDependencyView(merged, state, scope) {
             }
         }
         if (staleReasons.length) queue.push(row.id);
-        procedures.set(row.id, {...row, status: staleReasons.length ? 'stale' : 'fresh',
+        // A visible, effective successor already excluded this procedure above.
+        // Never expose a stored forward reference to an unavailable successor.
+        procedures.set(row.id, {...row, supersededBy: null, status: staleReasons.length ? 'stale' : 'fresh',
             needsVerification: Boolean(staleReasons.length), staleReasons});
     }
     // Propagate a transition to stale once, even inside a strongly connected component.

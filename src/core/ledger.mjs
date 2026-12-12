@@ -40,6 +40,10 @@ const digits = '零一二三四五六七八九';
 const hanNumber = '(?:[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九两])';
 const wordNumber = '(?:' + words.join('|') + '|an?|half)';
 const units = {年:'year', 月:'month', 个月:'month', 周:'week', 星期:'week', 日:'day', 天:'day', 小时:'hour', 分钟:'minute'};
+const classifiers = '[次个本种枚株盆件项张辆人只位家条台套份把场节门堂册根支箱瓶杯袋双所座颗幅笔部卷批]';
+const durationUnit = Object.keys(units).join('|');
+const countQuestion = new RegExp('多少|几' + classifiers, 'u');
+const durationQuestion = new RegExp('(?:多少|几)(?:' + durationUnit + ')|多久|相隔|间隔', 'u');
 
 function number(raw) {
     const text = raw.toLowerCase().replaceAll(',', '').replace('两', '二');
@@ -92,8 +96,10 @@ function windows(query, plan, reference) {
 }
 
 const ordinal = new RegExp('\\b(\\d+)(?:st|nd|rd|th)\\b|第\\s*(\\d+|' + hanNumber + ')\\s*(?:个|项|条|次|位|步|种)?', 'giu');
-const ordinalsIn = text => unique([...text.matchAll(ordinal)].map(match => number(match[1] ?? match[2])));
-const assistantRequest = /\byou (?:previously |once )?(?:gave|recommended|suggested|listed|wrote|provided|shared|sent)\b|你(?:之前|曾经)?(?:给|推荐|列出|建议|写)/iu;
+const numberedItem = /\b(?:item|entry|line|row|option)\s+#?(\d+)\b/giu;
+const ordinalsIn = text => unique([ordinal, numberedItem].flatMap(pattern =>
+    Array.from(text.matchAll(pattern), match => number(match[1] ?? match[2]))));
+const assistantRequest = /\b(?:you (?:previously |once )?(?:gave|recommended|suggested|listed|wrote|provided|shared|sent)|did you (?:list|give|recommend|suggest|write|provide|share|send))\b|你(?:之前|上次|曾经)?(?:给|推荐|列出|建议|提供|分享|写)/iu;
 
 /**
  * @param {string} query
@@ -103,15 +109,15 @@ export function analyzeQuerySignals(query, {plan, referenceTime} = {}) {
     const text = query.normalize('NFKC').trim().replace(/\s+/gu, ' ');
     const ordinals = ordinalsIn(text);
     return {
-        needsCount: /\b(?:how many|number of|count|how often|list all)\b|多少|几[次个种项本盆件枚]|一共|总共|列出所有/iu.test(text),
-        needsSum: /\b(?:total|how much|altogether|combined|sum|spent|saved|cost)\b|(?:总共|一共)花|合计|累计|总计|花了多少/iu.test(text),
-        needsDelta: /\b(?:now|currently|left|remaining|after adding|current total)\b|现在有|目前有|还剩/iu.test(text),
+        needsCount: /\b(?:how many|number of|count|how often|list all)\b|一共|总共|列出所有/iu.test(text) || countQuestion.test(text),
+        needsSum: /\b(?:total|how much|altogether|combined|sum|spent|saved|cost)\b|(?:总共|一共)花|合计|累计|总计|花(?:费)?了?多少/iu.test(text),
+        needsDelta: /\b(?:now|currently|left|remaining|after adding|current total)\b|现在有|目前有|如今有|还有|还剩/iu.test(text),
         needsOrder: /\b(?:chronological(?:ly)?|earliest|latest|order|first|before|after)\b|先后|顺序|最早|最晚/iu.test(text),
-        needsDuration: /\b(?:how long|how many (?:days|weeks|months|years|hours|minutes)|between|elapsed|apart|ago)\b|多久|多少[天周年月]|相隔|间隔/iu.test(text),
+        needsDuration: /\b(?:how long|how many (?:days|weeks|months|years|hours|minutes)|between|elapsed|apart|ago)\b/iu.test(text) || durationQuestion.test(text),
         needsAssistantRecall: !!ordinals.length || assistantRequest.test(text) ||
             /\b(?:parameters?|rotations?|recipes?|schedules?|tables?|lists?|code|snippets?)\b|参数|食谱|日程表|代码/iu.test(text),
         ordinals, timeWindows: windows(text, plan, stamp(referenceTime)),
-        currencyHint: /[$€£¥￥]|钱|花|元|费用|省|\b(?:money|spend|spent|cost|price|budget|save|saved|dollars?|yen|yuan|bucks?|usd|eur|jpy|gbp|cny)\b/iu.test(text),
+        currencyHint: /[$€£¥￥]|钱|费用|[花省](?:了|费|去|下|多少)|[日美欧港]元|(?<!\p{Script=Han})[花元省](?!\p{Script=Han})|\b(?:money|spend|spent|cost|price|budget|save|saved|dollars?|yen|yuan|bucks?|usd|eur|jpy|gbp|cny)\b/iu.test(text),
         chinese: /\p{Script=Han}/u.test(query)
     };
 }
@@ -120,12 +126,13 @@ const currency = new Map([
     ['USD', '$ usd dollar dollars buck bucks'], ['JPY', '¥ jpy yen 日元'],
     ['CNY', '￥ cny rmb yuan 元 块 块钱 人民币'], ['EUR', '€ eur euro euros'], ['GBP', '£ gbp pound pounds']
 ].flatMap(([code, labels]) => labels.split(' ').map(label => [label, code])));
-const yearSpan = /(?<![\d/-])(?:from\s+)?([12]\d{3})年?\s*(?:[-–—]|to|through|到|至)\s*([12]\d{3})年?(?![\d/-])/iu;
+const yearSpan = /(?<![\d/-])(?:from\s+)?([12]\d{3})(?:\s*年)?\s*(?:[-–—]|to|through|到|至)\s*([12]\d{3})(?:\s*年)?(?![\d/-])/iu;
 const dateOrId = /(?:\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4}(?![-–—/]\d))?\b|\d{4}[-/]\d{1,2}(?:[-/]\d{1,2})?|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|\d{1,2}月\d{1,2}[日号]?|\d{4}年(?:\d{1,2}月(?:\d{1,2}[日号]?)?)?|\b(?:id|ref|serial|code|number|no\.?|flight|order|zip)\s*[:#-]?\s*\d+|(?:第|#)\s*(?:\d+|[一二三四五六七八九十两]+)|\d+:\d+|\d+(?:st|nd|rd|th)\b)/iu;
 const numeric = '(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?';
 const amount = new RegExp(yearSpan.source + '|' + dateOrId.source + '|(?<![\\w#./-])' +
     '(?:(\\$|€|£|¥|￥|USD|JPY|CNY|RMB|EUR|GBP)\\s*)?(' + numeric + '(?![\\w/-])|half an?\\b|' + wordNumber + '\\b|' + hanNumber + ')', 'giu');
-const suffix = /^\s*(?:(?:more|extra|additional|another)\s+)?(dollars?|bucks?|yen|yuan|euros?|pounds?|usd|gbp|eur|jpy|cny|rmb|years?|months?|weeks?|days?|hours?|minutes?)\b|^\s*(块钱|块|元|人民币|日元|个月|小时|分钟|星期|年|月|周|天|日|次|个|本|种|枚|株|盆|件|项|张|辆|人|只|位|家)/iu;
+const suffix = new RegExp(/^\s*(?:(?:more|extra|additional|another)\s+)?(dollars?|bucks?|yen|yuan|euros?|pounds?|usd|gbp|eur|jpy|cny|rmb|years?|months?|weeks?|days?|hours?|minutes?)\b/u.source +
+    '|^\\s*(块钱|块|元|人民币|日元|' + durationUnit + '|' + classifiers + ')', 'iu');
 const noun = /^\s+(?:(?:more|extra|additional|another|new)\s+)?([a-z]+)\b/iu;
 const nonUnits = new Set(('a an the i of for to in on at by from with as and or but then now today yesterday last next since after before ' +
     'more extra additional another fewer less left remaining total altogether so far each per timespan ago later ' +
@@ -169,7 +176,8 @@ export function extractQuantities(text) {
         if (!Number.isFinite(value) || value < 0 || value > Number.MAX_SAFE_INTEGER) continue;
         const before = text.slice(end, match.index);
         const previous = result.at(-1);
-        const delta = previous && /^\s*(?:,|and|和|、)\s*$/iu.test(before) ? previous.delta : polarity(before, after);
+        const joined = /^\s*(?:,|and|\p{Script=Han}*(?:和|与|以及|、))\s*$/iu.test(before);
+        const delta = previous && joined ? previous.delta : polarity(before, after);
         const tail = !prefix && suffix.exec(after);
         const label = (prefix || tail?.[1] || tail?.[2] || '').toLowerCase();
         let kind = 'count', unit = label, raw = token + (tail?.[0] ?? '');
@@ -223,6 +231,8 @@ const filler = new Set(('a an the i my me mine we our he she they their his her 
     'previously gave suggested recommended listed wrote provided shared sent today yesterday tomorrow past previous most recent').split(' '));
 const action = new Set(['buy', 'spend', 'save', 'cost', 'money', 'price', 'budget', 'attend', 'get', 'add', 'gain', 'receive', 'earn', 'work', 'bake']);
 const forms = new Map([
+    ['take', 'took taken taking'], ['win', 'won winning'], ['give', 'gave given giving'],
+    ['write', 'wrote written writing'], ['send', 'sent sending'],
     ['buy', 'buy buys bought purchase purchases purchased acquire acquired acquiring'], ['bake', 'baked baking bakes'],
     ['spend', 'spend spent spending paid pay'], ['save', 'saved saving'], ['get', 'got getting'],
     ['attend', 'attended attending attendance attendances'], ['gain', 'gained'], ['add', 'added adding'],
@@ -230,28 +240,81 @@ const forms = new Map([
     ['school', 'schooling education college university'], ['recommend', 'recommended recommendation recommendations']
 ].flatMap(([base, aliases]) => aliases.split(' ').map(alias => [alias, base])));
 const root = term => forms.get(term) ?? singular(term);
-const chineseFiller = /(?:列出所有|你之前给|你推荐的|你列出的|一共|总共|多少|几[个种次项本盆件枚]|多久|相隔|间隔|合计|累计|总计|现在|目前|还剩|最早|最晚|先后|顺序|昨天|上周|什么|哪些|我的|买了|花了|钱|有|了|的|我|你|在|是|个)/gu;
+const hanWords = new Intl.Segmenter('zh', {granularity: 'word'});
 
-function queryVocabulary(query, reference) {
+// An aspect particle can separate a verb from its object in a report even
+// when absent in the question. Preserve characters inside lexical words.
+function withoutAspect(text) {
+    if (!/[了过着]/u.test(text)) return text;
+    return Array.from(hanWords.segment(text), ({segment}) => /^[了过着]$/u.test(segment) ? '' : segment).join('');
+}
+
+const matchesAnchor = (keys, text, term) => keys.has(term) || /\p{Script=Han}/u.test(term) && text.includes(term);
+
+// Keep the same word forms and Han spans when scoring a speaker's clause or a
+// heading as when matching ledger items. Retrieval n-grams are not extra votes.
+export function supportedAnchors(text, anchors) {
+    const keys = new Set([...textFeatures(text).features.keys()].map(root));
+    const content = withoutAspect(text);
+    return anchors.filter(term => matchesAnchor(keys, content, term));
+}
+
+function englishContent(text, signals) {
+    // These nouns and verbs also have literal uses ("where did I put ...?",
+    // "which currency?"). Strip them only in the corresponding instruction.
+    if (signals.ordinals.length) text = text.replace(numberedItem, ' ')
+        .replace(/\b(?:entry|entries|items?|rows?|lines?|verbatim|exact(?:ly)?|wording|word for word)\b/giu, ' ');
+    if (signals.needsOrder) text = text.replace(/^(?:please\s+)?(?:put|sort|arrange|place|rank|sequence)\b(?=.+\b(?:order|chronologically|sequence)\b)/iu, ' ');
+    if (signals.needsSum) text = text.replace(/\b(?:(?:group(?:ed)?|split|separate(?:d)?|broken down|break down)?\s*(?:by|per|in each|for each)\s+currenc(?:y|ies)|separately)\b/giu, ' ');
+    return text;
+}
+// A classifier only specifies the requested unit. Consume it with the question
+// so it cannot match another object, a year in a date, or 天 inside 昨天.
+const hanQuantity = new RegExp('(?:多少|几)(?:块钱|钱|元|' + durationUnit + '|' + classifiers + ')|多少', 'gu');
+const chineseFiller = /你(?:之前|上次|曾经)?(?:给|推荐|列出|提供|分享|写)(?:过|了)?(?:我)?的?|列出所有|请问|什么时候|什么|哪里|哪儿|哪些|何时|何处|多久|一共|总共|合计|累计|总计|现在|目前|如今|还有|还剩|最早|最晚|先后|顺序|相隔|间隔|天数|昨天|上周/gu;
+const repetitions = new RegExp('(?:\\d+|' + hanNumber + ')次', 'gu');
+const functionWord = /^(?:[我你他她它]们?[的在是有]?|[谁有的了过在是和与及把请])$/u;
+
+function stripHanGrammar(run) {
+    // Remove function words at word boundaries. Rejoin adjacent content
+    // characters even if ICU happened to split an unfamiliar name or verb.
+    return Array.from(hanWords.segment(run), ({segment}) => functionWord.test(segment) ? ' ' : segment).join('');
+}
+
+function chineseContent(text, signals) {
+    let clean = text.replace(hanQuantity, ' ').replace(chineseFiller, ' ');
+    if (signals.ordinals.length) clean = clean.replace(/原文|原话|原句/gu, ' ');
+    if (signals.needsOrder || signals.needsDuration) clean = clean.replace(repetitions, ' ').replace(/按(?:照)?(?:时间|日期)|排序|排列/gu, ' ');
+    if (signals.needsSum) clean = clean.replace(/花费了?|花了|(?<=^|我|\s)花(?=\s|$)|按(?:照)?(?:币种|货币)|分开|分别/gu, ' ');
+    return clean.replace(/\p{Script=Han}+/gu, stripHanGrammar);
+}
+
+function queryVocabulary(query, reference, signals) {
     let clean = query.normalize('NFKC').replace(/\bnumber of\b/giu, ' ').replace(lookback, ' ').replace(yearInText, ' ').replace(ordinal, ' ');
     for (const {phrase} of anchorsIn(clean, reference ?? undefined)) clean = clean.replace(phrase, ' ');
-    clean = clean.replace(chineseFiller, ' ').replace(/\b(?:days?|weeks?|months?|years?|hours?|minutes?)\b/giu, ' ');
+    clean = englishContent(clean, signals).replace(/\b(?:days?|weeks?|months?|years?|hours?|minutes?)\b/giu, ' ');
+    if (signals.chinese) clean = chineseContent(clean, signals);
     const features = textFeatures(clean), terms = new Set();
     for (const [term, [, boost]] of features.features) {
-        if (boost < 1 || filler.has(term) || term.includes(' ')) continue;
+        if (boost < 1 || filler.has(term) || term.includes(' ') || /\p{Script=Han}/u.test(term)) continue;
         terms.add(root(term));
     }
-    for (const [run] of clean.matchAll(/\p{Script=Han}+/gu)) if (run.length === 1) terms.add(run);
+    for (const [run] of clean.matchAll(/\p{Script=Han}+/gu)) terms.add(run);
     const phrases = [...features.phrases].filter(([phrase, boost]) => boost > 1 && !filler.has(phrase));
     return {terms: [...terms], phrases};
 }
 
-function targetPositions(text) {
-    const list = /(?:^|\n|[:：])\s*(?:#(\d+)\b|(\d+)[.)、:：](?!\d)(?=\s*\S))|\b(?:parameter|item|step)\s*#?(\d+)\b/giu;
+// Prefer a numbered line to an inline reference. Use the same positions for
+// L2 clipping, checking an adjacent pair and rendering the ledger excerpt.
+export function targetPositions(text) {
+    const list = /(?:^|\n|[:：])[ \t]*(?:[-*•][ \t]*)?(?:\*\*)?(?:#\s*(\d+)\b|(\d+)[.)）、:：](?!\d)|(?:parameter|item|step|entry|option|row|line)\s*#?(\d+)\b)(?=[ \t]*[^\s.。])/giu;
+    const label = /\b(?:parameter|item|step|entry|option|row|line)\s*#?(\d+)\b(?=\s+(?:is|was|means)\b|\s*[:=])|#\s*(\d+)\b(?=\s*\S)/giu;
     const positions = new Map();
-    for (const pattern of [ordinal, list]) for (const m of text.matchAll(pattern)) {
+    for (const pattern of [list, ordinal, label]) for (const m of text.matchAll(pattern)) {
         const value = number(m[1] ?? m[2] ?? m[3]);
-        if (!positions.has(value)) positions.set(value, m.index);
+        if (positions.has(value)) continue;
+        if (pattern !== list && /(?:\b(?:no|not|without|missing)\s+(?:an?\s+|the\s+)?|没有|缺少|不存在)$/iu.test(text.slice(Math.max(0, m.index - 24), m.index))) continue;
+        positions.set(value, m.index + m[0].length - m[0].trimStart().length);
     }
     return positions;
 }
@@ -262,12 +325,41 @@ const chronological = (a, b) => (a.effectiveFrom ?? Infinity) - (b.effectiveFrom
 const strongest = (a, b) => b.relevance - a.relevance || chronological(a, b);
 
 const unasserted = /\b(?:did not|didn['’]t|never|won['’]t|will|might|would|planning to|plan to|want to|hope to|if I)\b|没有|没(?:买|花|去|参加|做)|打算|计划|准备要/iu;
-const expense = /\b(?:spend|spending|spent|cost|pay|paid|expenses?)\b|花/iu;
-const saving = /\bsav(?:e|ed|ings)\b|省/iu;
+const expense = /\b(?:spend|spending|spent|cost|pay|paid|expenses?)\b|花(?=[了费去\d$¥￥]|多少)/iu;
+const saving = /\bsav(?:e|ed|ings)\b|省(?=[了下去\d$¥￥]|多少)/iu;
 const otherMoney = /\b(?:earn(?:ed)?|income|received|budget(?:ed)?|salary|refund(?:ed)?|sold)\b|收入|赚了|预算|退款/iu;
 const splitClaims = /(?<=[.!?])\s+|(?<=[。！？；])|，(?=(?:我)?(?:花|省|赚|收入|卖|预算|退款))|;\s*|(?:,\s*|\s+(?:and|but)\s+)(?=(?:I\s+)?(?:paid|spent|saved|earned|received|sold|budgeted)\b)/iu;
 
+const classified = q => q.kind === 'count' && /\p{Script=Han}/u.test(q.unit);
+
+// Parse the original clause first to preserve the governing verb. Two nouns
+// joined by 和 may share both a verb and a classifier, but not a balance.
+function topicQuantities(text, signals, topic) {
+    const quantities = extractQuantities(text);
+    if (!signals.needsDelta || !signals.chinese || quantities.length < 2) return quantities;
+    let offset = 0;
+    const objects = quantities.map(q => {
+        offset = text.indexOf(q.raw, offset) + q.raw.length;
+        return classified(q) && /^\s*(\p{Script=Han}+?)(?=以及|[和与]|[^\p{Script=Han}]|$)/u.exec(text.slice(offset))?.[1];
+    });
+    const matches = objects.map(noun => noun && topic.some(term => noun.includes(term)));
+    return matches.some(Boolean) ? quantities.filter((_, i) => !objects[i] || matches[i]) : quantities;
+}
+
+// A Chinese classifier can occur without its noun, just as an English
+// counter can be omitted. Neither a prefixed nor a trailing noun is implicit.
+function bareDelta(text, quantities = extractQuantities(text)) {
+    if (quantities.some(q => q.unit === 'item' && q.delta)) return true;
+    const [q] = quantities;
+    return quantities.length === 1 && classified(q) && q.delta &&
+        /^[我又了\s\p{P}]*$/u.test(text.replace(q.raw, '').replace(governor, ''));
+}
+
 function focusClaims(text, query, signals, topic) {
+    if (!signals.ordinals.length && /\b(?:when|where|why|how) did\b|哪[里儿天]|何时|什么时候/iu.test(query) &&
+        !unasserted.test(query) && unasserted.test(text)) {
+        text = text.split(splitClaims).filter(part => !unasserted.test(part)).join(' ');
+    }
     if (!(signals.needsCount || signals.needsSum || signals.needsDelta) || signals.ordinals.length) return text;
     const money = signals.currencyHint && signals.needsSum;
     const parts = text.split(splitClaims).filter(part => {
@@ -276,10 +368,13 @@ function focusClaims(text, query, signals, topic) {
         if (saving.test(query)) return saving.test(part);
         return !expense.test(query) || expense.test(part) || !(otherMoney.test(part) || saving.test(part));
     });
-    if (parts.length < 2 || !topic.length || signals.needsDelta || signals.needsDuration) return parts.join(' ');
+    if (parts.length < 2 || !topic.length || signals.needsDelta && !signals.chinese ||
+        signals.needsDuration && !signals.needsSum) return parts.join(' ');
+    let grounded = false;
     const focused = parts.filter(part => {
-        const keys = new Set([...textFeatures(part).features.keys()].map(root));
-        return topic.every(term => keys.has(term) || /\p{Script=Han}/u.test(term) && part.includes(term));
+        if (signals.needsDelta && grounded && bareDelta(part)) return true;
+        grounded = supportedAnchors(part, topic).length === topic.length;
+        return grounded;
     });
     return (focused.length ? focused : parts).join(' ');
 }
@@ -301,19 +396,22 @@ function candidate(row, raw, reference, signals, topic, query) {
         speaker: row.speaker ?? role, role, text, effectiveFrom: from, effectiveTo: to, basis,
         effectiveLabel: from == null ? null : dateLabel({from, to}),
         daysFromRef: reference == null || from == null || day(from) !== day(to) ? null : day(reference) - day(from),
-        inTimeWindow, relevance: 0, quantities: extractQuantities(text), sourceIds};
+        inTimeWindow, relevance: 0, quantities: topicQuantities(text, signals, topic), sourceIds};
     const {features, phrases} = textFeatures(text);
     const terms = new Set([...features.keys()].map(root));
+    if (item.speaker && /\b(?:I|my|we|our)\b|我/iu.test(text)) {
+        for (const term of textFeatures(item.speaker).features.keys()) terms.add(root(term));
+    }
     if (item.quantities.some(q => q.kind === 'currency')) terms.add('money');
     if (terms.has('get') || terms.has('receive')) terms.add('buy');
     if (/\bwent to\b/iu.test(text)) terms.add('attend');
     const score = Number.isFinite(row.score) ? Math.max(0, Math.min(1, row.score)) : 0;
-    return {item, raw, score, terms, phrases, targets: targetPositions(text)};
+    return {item, raw, score, terms, phrases, content: withoutAspect(text), targets: targetPositions(text)};
 }
 
 function rankCandidates(rows, vocabulary, signals, query) {
     const {terms, phrases} = vocabulary;
-    const matches = (row, term) => row.terms.has(term) || /\p{Script=Han}/u.test(term) && row.item.text.includes(term);
+    const matches = (row, term) => matchesAnchor(row.terms, row.content, term);
     const weights = terms.map(term => {
         const df = rows.filter(row => matches(row, term)).length;
         const boost = action.has(term) ? 0.4 : /\d/u.test(term) ? 1.5 : 1;
@@ -322,10 +420,12 @@ function rankCandidates(rows, vocabulary, signals, query) {
     const mass = weights.reduce((sum, [, weight]) => sum + weight, 0);
     const topic = terms.filter(term => !action.has(term));
     const assistant = assistantRequest.test(query) || signals.needsAssistantRecall && /\b(?:parameter|recipe|rotation|snippet|schedule)|参数|建议/iu.test(query);
+    const userSources = assistant && new Set(rows.filter(row => row.raw && row.item.role === 'user').flatMap(row => row.item.sourceIds));
     const relevant = [];
     for (const row of rows) {
         const {item, targets} = row;
-        if (assistant && item.role === 'user' || !signals.needsAssistantRecall && item.role === 'assistant' && /\b(?:I|my)\b|我/iu.test(query)) continue;
+        if (assistant && (item.role === 'user' || item.sourceIds.some(id => userSources.has(id)))) continue;
+        if (!signals.needsAssistantRecall && item.role === 'assistant' && /\b(?:I|my)\b|我/iu.test(query)) continue;
         const ordinalHit = signals.ordinals.some(n => targets.has(n));
         // A list header and the requested entry may be in different L2
         // excerpts. Only borrow topic support from that same turn.
@@ -338,9 +438,15 @@ function rankCandidates(rows, vocabulary, signals, query) {
         const numeric = (signals.needsSum || signals.needsDuration) && item.quantities.some(q => q.kind === 'duration');
         const typed = money || numeric && !signals.currencyHint || signals.needsAssistantRecall && item.role === 'assistant';
         if (signals.currencyHint && signals.needsSum && !money) continue;
-        const bare = signals.needsDelta && item.quantities.some(q => q.unit === 'item' && q.delta);
+        const bare = signals.needsDelta && bareDelta(item.text, item.quantities);
         const topical = topic.length ? topic.some(term => row.hits.includes(term)) : row.hits.length || typed;
-        if (!topical && !bare) continue;
+        if (!topical && !bare) {
+            if (signals.needsDelta && !signals.ordinals.length && item.quantities.some(classified)) {
+                row.competingCounter = true;
+                relevant.push(row);
+            }
+            continue;
+        }
         item.relevance = lexical + 0.18 * Number(phrase) + 0.25 * Number(ordinalHit) + 0.1 * row.score +
             0.12 * Number(typed) + 0.12 * Number(assistant && item.role === 'assistant');
         row.elliptical = !topical;
@@ -348,7 +454,7 @@ function rankCandidates(rows, vocabulary, signals, query) {
     }
     // Prefer specific matches for aggregation. A shared verb ("spent") or
     // a single modifier ("hiking") must not admit a different purchase.
-    if (signals.needsOrder || signals.needsDuration || signals.needsDelta || !(signals.needsCount || signals.needsSum)) return relevant;
+    if (signals.needsOrder || signals.needsDuration && !signals.needsSum || signals.needsDelta || !(signals.needsCount || signals.needsSum)) return relevant;
     const complete = relevant.filter(row => topic.every(term => row.hits.includes(term)));
     const focused = complete.length ? complete : relevant;
     const predicate = terms.find(term => ['buy', 'attend', 'bake'].includes(term));
@@ -378,9 +484,12 @@ function distinctRows(rows) {
         const overlap = item.sourceIds.filter(id => bySource.has(id));
         if (overlap.length === item.sourceIds.length || overlap.some(id => {
             const prior = bySource.get(id);
-            return prior.item.sourceIds.length === 1 || similar(row, prior);
+            return prior.single || similar(row, prior.row);
         })) continue;
-        for (const id of item.sourceIds) bySource.set(id, row);
+        // Echoes add citations below. They must not turn a single-source
+        // update into a shared antecedent eligible for a second L1 update.
+        const origin = {row, single: item.sourceIds.length === 1};
+        for (const id of item.sourceIds) bySource.set(id, origin);
         const key = JSON.stringify([item.sessionId, item.effectiveLabel]);
         if (!groups.has(key)) groups.set(key, []);
         const group = groups.get(key);
@@ -396,13 +505,20 @@ function distinctRows(rows) {
 // disambiguate multiple counters or introduce a baseline on its own.
 function bindUpdates(rows) {
     const known = new Map();
-    return rows.filter(({item, elliptical}) => {
+    return rows.filter(({item, elliptical, competingCounter}) => {
+        // A different named object with the same classifier ends the
+        // antecedent for a later "sold two" until the target is named again.
+        if (competingCounter) {
+            for (const q of item.quantities.filter(classified)) known.delete(q.unit);
+            return false;
+        }
         let bound = false;
         for (const q of item.quantities) {
             if (q.kind !== 'count' || item.effectiveFrom == null) continue;
-            if (q.unit !== 'item') known.set(q.unit, item);
+            if (q.unit !== 'item' && !elliptical) known.set(q.unit, item);
             else if (known.size === 1) {
                 const [[unit, previous]] = known;
+                if (q.unit !== 'item' && q.unit !== unit) continue;
                 if (previous.speaker && item.speaker && previous.speaker !== item.speaker) continue;
                 q.unit = unit;
                 bound = true;
@@ -412,19 +528,29 @@ function bindUpdates(rows) {
     });
 }
 
-function alignmentFor(terms, rows, signals) {
+function alignmentFor(terms, rows, signals, query, reference) {
     const matchedTerms = terms.filter(term => rows.some(row => row.hits.includes(term)));
-    const missingSalientTerms = terms.filter(term => !matchedTerms.includes(term) && (!action.has(term) || ['attend','buy','bake'].includes(term)));
-    const ordinalTargetFound = signals.ordinals.every(n => rows.some(row => row.targets.has(n) &&
-        (row.hits.length || !terms.length || row.item.role === 'assistant')));
+    const salient = terms.filter(term => !action.has(term) || ['attend','buy','bake'].includes(term));
+    const missingSalientTerms = salient.filter(term => !matchedTerms.includes(term));
+    // A hit for the number in a different list cannot borrow this list's
+    // subject. rankCandidates already joins excerpts of one and the same turn.
+    const ordinalTargetFound = signals.ordinals.every(n => {
+        // "between A and the nth B" qualifies B alone. The other event
+        // still has to be present somewhere in the visible chronology.
+        const facets = (signals.needsOrder || signals.needsDuration) && !assistantRequest.test(query) &&
+            query.split(/\b(?:and|or|versus)\b|[,，、和与]/iu).filter(part => ordinalsIn(part).includes(n));
+        const local = facets?.length ? queryVocabulary(facets.join(' '), reference, signals).terms : terms;
+        return !missingSalientTerms.length && rows.some(row =>
+            row.targets.has(n) && local.every(term => row.hits.includes(term)));
+    });
     const coverageRatio = terms.length ? matchedTerms.length / terms.length : Number(!!rows.length);
     const reasons = [];
     if (!rows.length) reasons.push('no_matching_evidence');
     if (!ordinalTargetFound) reasons.push('missing_ordinal');
     if (missingSalientTerms.length) reasons.push('missing_salient_terms');
     if (coverageRatio < 0.5) reasons.push('low_term_coverage');
-    const separate = !signals.needsOrder && !signals.needsDuration && terms.length > 1 &&
-        !rows.some(row => row.hits.length === terms.length);
+    const separate = !signals.needsOrder && !signals.needsDuration && salient.length > 1 &&
+        !rows.some(row => salient.every(term => row.hits.includes(term)));
     if (separate && coverageRatio === 1) reasons.push('terms_in_separate_items');
     const high = !rows.length || !ordinalTargetFound || missingSalientTerms.length > 0;
     return {queryTerms: terms, matchedTerms, missingSalientTerms, coverageRatio, ordinalTargetFound,
@@ -518,7 +644,7 @@ function chronologyFor(items) {
  */
 export function buildEvidenceLedger({query, plan, referenceTime, observations = [], l2Evidence = [], relations = [], historicalStates = []}) {
     const reference = stamp(referenceTime), signals = analyzeQuerySignals(query, {plan, referenceTime});
-    const vocabulary = queryVocabulary(query, reference);
+    const vocabulary = queryVocabulary(query, reference, signals);
     const topic = vocabulary.terms.filter(term => !action.has(term));
     const collect = (row, raw) => candidate(row, raw, reference, signals, topic, query);
     const rows = [...l2Evidence.map(row => collect(row, true)), ...[...observations, ...relations].map(row => collect(row, false)),
@@ -527,7 +653,10 @@ export function buildEvidenceLedger({query, plan, referenceTime, observations = 
     const matched = bindUpdates(distinctRows(ranked));
     const matchedItems = matched.map(row => row.item);
     return {signals, matchedItems, sessionTally: tally(matchedItems), numericAggregations: aggregate(matchedItems),
-        chronology: chronologyFor(matchedItems), alignment: alignmentFor(vocabulary.terms, matched, signals),
+        // Disjoint ordinal windows may share a citation. Deduplication for
+        // arithmetic must not discard a second visible requested line.
+        chronology: chronologyFor(matchedItems),
+        alignment: alignmentFor(vocabulary.terms, signals.ordinals.length ? ranked : matched, signals, query, reference),
         sourceIds: citations(matchedItems)};
 }
 

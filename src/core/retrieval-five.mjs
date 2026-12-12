@@ -88,7 +88,7 @@ function scopedCorpus({state, keys, projection, temporal, history, referenceTime
         }
         extra.set(id, doc);
         const annotation = [row.topic, ...(row.entities ?? [])].filter(Boolean).join(' ');
-        const version = JSON.stringify([text, annotation, source.seq, source.sessionId, interval.from]);
+        const version = JSON.stringify([text, annotation, source.seq, source.sessionId, source.speaker, source.role, interval.from]);
         if (version === supplemental.versions.get(id)) continue;
         supplemental.index.set({id, seq: source.seq, sessionId: source.sessionId, occurredAt: interval.from, speaker: source.speaker,
             parts: [{text, role: source.role}], annotation});

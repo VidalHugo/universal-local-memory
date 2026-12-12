@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "measuredAt": "2026-12-12T07:12:48.142Z",
+  "measuredAt": "2026-12-12T07:33:58.370Z",
   "node": "v24.19.0",
   "sqlite": "3.53.3",
   "platform": "win32",
   "arch": "x64",
   "cpu": "Intel(R) Core(TM) i7-14650HX",
   "scriptSha256": "65556cf3788ac66a1eed26de1da21f17669812fb4bd426d8d5e70c465465b597",
-  "sourceSha256": "0c67d15446dfcf312983a9a1cfed37a0ca324a9bd8c1ccc7798e4f789a91b02f",
+  "sourceSha256": "ebb7929a1bfa95c27b9e9d1825c3caa8c5c8c73353855da7e435cbeaf5a4553c",
   "mode": "fast",
   "vectorConfig": {
     "seed": 77341,
@@ -32,8 +32,8 @@
     {
       "size": 1500,
       "build": {
-        "ingestMs": 48.72040000000001,
-        "indexMs": 2201.5582,
+        "ingestMs": 49.03790000000001,
+        "indexMs": 2203.6826,
         "disk": {
           "journalMode": "wal",
           "databaseBytes": 4096,
@@ -44,8 +44,8 @@
         "checkpointBytes": 2572288
       },
       "cold": {
-        "openMs": 1.335099999999784,
-        "firstRecallMs": 30.42599999999993,
+        "openMs": 1.1510000000002947,
+        "firstRecallMs": 34.453500000000076,
         "rebuildAdds": 0,
         "eventScans": 1,
         "eventRows": 1500,
@@ -55,15 +55,15 @@
         "writes": 0
       },
       "exact": {
-        "p50Ms": 1.88149999999996,
-        "p95Ms": 2.4738000000002103
+        "p50Ms": 1.8635999999999058,
+        "p95Ms": 2.169300000000021
       },
       "hnsw": {
-        "p50Ms": 1.3668499999998858,
-        "p95Ms": 1.7622000000001208
+        "p50Ms": 1.3875500000001466,
+        "p95Ms": 1.8829999999998108
       },
       "shortlist": 128,
-      "speedupP50": 1.376522661594262,
+      "speedupP50": 1.3430867356129212,
       "hits": 500,
       "recallAt10": 1,
       "exactCosines": 75000,
@@ -71,7 +71,7 @@
       "cosineSavedPct": 55.120000000000005,
       "fallbacks": 0,
       "append": {
-        "ms": 36.61050000000023,
+        "ms": 37.67450000000008,
         "adds": 10,
         "disk": {
           "journalMode": "wal",
@@ -84,400 +84,400 @@
       "samples": [
         {
           "id": 0,
-          "exactMs": 2.0010999999999513,
-          "hnswMs": 1.4414999999999054,
+          "exactMs": 2.1359999999999673,
+          "hnswMs": 2.4149999999999636,
           "visited": 577,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 1,
-          "exactMs": 2.329400000000078,
-          "hnswMs": 1.6842999999998938,
+          "exactMs": 2.0625,
+          "hnswMs": 1.6838999999999942,
           "visited": 626,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 2,
-          "exactMs": 2.0546999999996842,
-          "hnswMs": 1.6845000000002983,
+          "exactMs": 1.9161000000003696,
+          "hnswMs": 1.5369000000000597,
           "visited": 699,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 3,
-          "exactMs": 1.9115999999999076,
-          "hnswMs": 2.68730000000005,
+          "exactMs": 1.897599999999784,
+          "hnswMs": 1.7103000000001884,
           "visited": 669,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 4,
-          "exactMs": 1.8870999999999185,
-          "hnswMs": 1.3661999999999352,
+          "exactMs": 1.862699999999677,
+          "hnswMs": 1.4407000000001062,
           "visited": 490,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 5,
-          "exactMs": 2.1215000000001965,
-          "hnswMs": 1.2638999999999214,
+          "exactMs": 1.9756000000002132,
+          "hnswMs": 1.5212999999998829,
           "visited": 575,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 6,
-          "exactMs": 1.8766000000000531,
-          "hnswMs": 1.5190999999999804,
+          "exactMs": 2.0293000000001484,
+          "hnswMs": 1.5547999999998865,
           "visited": 742,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 7,
-          "exactMs": 1.841099999999642,
-          "hnswMs": 1.376299999999901,
+          "exactMs": 1.9472999999998137,
+          "hnswMs": 1.5264000000001943,
           "visited": 637,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 8,
-          "exactMs": 1.9528999999997723,
-          "hnswMs": 1.536200000000008,
+          "exactMs": 2.0686000000000604,
+          "hnswMs": 1.4926000000000386,
           "visited": 738,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 9,
-          "exactMs": 2.1328999999996086,
-          "hnswMs": 1.4836999999997715,
+          "exactMs": 2.258400000000165,
+          "hnswMs": 1.6077000000000226,
           "visited": 676,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 10,
-          "exactMs": 2.4738000000002103,
-          "hnswMs": 1.514599999999973,
+          "exactMs": 2.0116000000002714,
+          "hnswMs": 1.9205999999999221,
           "visited": 645,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 11,
-          "exactMs": 1.988299999999981,
-          "hnswMs": 1.3401999999996406,
+          "exactMs": 1.9560999999998785,
+          "hnswMs": 1.2298000000000684,
           "visited": 512,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 12,
-          "exactMs": 2.0138999999999214,
-          "hnswMs": 1.4889000000002852,
+          "exactMs": 1.7578999999996086,
+          "hnswMs": 1.2412999999996828,
           "visited": 661,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 13,
-          "exactMs": 2.5686000000000604,
-          "hnswMs": 1.519800000000032,
+          "exactMs": 1.8800999999998567,
+          "hnswMs": 1.3685999999997875,
           "visited": 792,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 14,
-          "exactMs": 2.2794999999996435,
-          "hnswMs": 1.3447999999998501,
+          "exactMs": 1.7867999999998574,
+          "hnswMs": 1.1889000000001033,
           "visited": 585,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 15,
-          "exactMs": 1.7192000000000007,
-          "hnswMs": 1.3674999999998363,
+          "exactMs": 1.767699999999877,
+          "hnswMs": 1.2915000000002692,
           "visited": 680,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 16,
-          "exactMs": 1.71100000000024,
-          "hnswMs": 1.4321999999997388,
+          "exactMs": 1.7782000000001972,
+          "hnswMs": 1.3708000000001448,
           "visited": 742,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 17,
-          "exactMs": 1.7813000000001011,
-          "hnswMs": 1.3961999999996806,
+          "exactMs": 1.7242999999998574,
+          "hnswMs": 1.286200000000008,
           "visited": 678,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 18,
-          "exactMs": 1.8155000000001564,
-          "hnswMs": 1.4045000000000982,
+          "exactMs": 1.7202000000002045,
+          "hnswMs": 1.3479999999999563,
           "visited": 719,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 19,
-          "exactMs": 1.8547000000003209,
-          "hnswMs": 1.780500000000302,
+          "exactMs": 1.89449999999988,
+          "hnswMs": 1.8829999999998108,
           "visited": 715,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 20,
-          "exactMs": 1.93329999999969,
-          "hnswMs": 1.3373999999998887,
+          "exactMs": 1.7434000000002925,
+          "hnswMs": 1.5140999999998712,
           "visited": 631,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 21,
-          "exactMs": 1.9263999999998305,
-          "hnswMs": 1.1834999999996398,
+          "exactMs": 1.7822000000001026,
+          "hnswMs": 1.8656999999998334,
           "visited": 622,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 22,
-          "exactMs": 1.8588999999997213,
-          "hnswMs": 1.356499999999869,
+          "exactMs": 1.764100000000326,
+          "hnswMs": 1.5815999999999804,
           "visited": 683,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 23,
-          "exactMs": 1.7112999999999374,
-          "hnswMs": 1.2498000000000502,
+          "exactMs": 1.8914999999997235,
+          "hnswMs": 1.4378999999998996,
           "visited": 702,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 24,
-          "exactMs": 2.515100000000075,
-          "hnswMs": 1.7622000000001208,
+          "exactMs": 1.9148000000000138,
+          "hnswMs": 1.4704000000001543,
           "visited": 718,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 25,
-          "exactMs": 1.8498999999997068,
-          "hnswMs": 1.3423000000002503,
+          "exactMs": 1.807299999999941,
+          "hnswMs": 1.3236000000001695,
           "visited": 671,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 26,
-          "exactMs": 1.9178999999999178,
-          "hnswMs": 1.3506000000002132,
+          "exactMs": 2.159599999999955,
+          "hnswMs": 1.3382999999998901,
           "visited": 685,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 27,
-          "exactMs": 1.8648999999995794,
-          "hnswMs": 1.3117999999999483,
+          "exactMs": 1.82549999999992,
+          "hnswMs": 1.242200000000139,
           "visited": 606,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 28,
-          "exactMs": 1.7325999999998203,
-          "hnswMs": 1.4810999999999694,
+          "exactMs": 1.9927999999999884,
+          "hnswMs": 1.3256999999998698,
           "visited": 596,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 29,
-          "exactMs": 1.8126999999999498,
-          "hnswMs": 1.3454999999999018,
+          "exactMs": 1.677299999999832,
+          "hnswMs": 1.2999999999997272,
           "visited": 748,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 30,
-          "exactMs": 1.9407999999998538,
-          "hnswMs": 1.292699999999968,
+          "exactMs": 1.7422999999998865,
+          "hnswMs": 1.3153999999999542,
           "visited": 746,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 31,
-          "exactMs": 1.8191999999999098,
-          "hnswMs": 1.3061999999999898,
+          "exactMs": 2.2660000000000764,
+          "hnswMs": 1.3164999999999054,
           "visited": 706,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 32,
-          "exactMs": 1.7128999999999905,
-          "hnswMs": 1.251800000000003,
+          "exactMs": 1.8252999999999702,
+          "hnswMs": 1.2154999999997926,
           "visited": 646,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 33,
-          "exactMs": 2.1904999999997017,
-          "hnswMs": 1.2977000000000771,
+          "exactMs": 1.8496000000000095,
+          "hnswMs": 1.337800000000243,
           "visited": 758,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 34,
-          "exactMs": 1.7945000000004256,
-          "hnswMs": 1.344300000000203,
+          "exactMs": 1.7411999999999352,
+          "hnswMs": 1.3154999999997017,
           "visited": 730,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 35,
-          "exactMs": 1.7400000000002365,
-          "hnswMs": 1.7028000000000247,
+          "exactMs": 1.818699999999808,
+          "hnswMs": 1.2724999999995816,
           "visited": 716,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 36,
-          "exactMs": 1.8863999999998668,
-          "hnswMs": 1.152599999999893,
+          "exactMs": 1.9095000000002074,
+          "hnswMs": 1.1512000000002445,
           "visited": 505,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 37,
-          "exactMs": 1.7278999999998632,
-          "hnswMs": 1.2349000000003798,
+          "exactMs": 1.8260000000000218,
+          "hnswMs": 1.2735999999999876,
           "visited": 627,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 38,
-          "exactMs": 1.8362999999999374,
-          "hnswMs": 1.3581999999996697,
+          "exactMs": 1.9618000000000393,
+          "hnswMs": 1.5515000000000327,
           "visited": 719,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 39,
-          "exactMs": 1.7912000000001171,
-          "hnswMs": 1.3652999999999338,
+          "exactMs": 2.16379999999981,
+          "hnswMs": 1.2453999999997905,
           "visited": 659,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 40,
-          "exactMs": 1.7561000000000604,
-          "hnswMs": 1.406500000000051,
+          "exactMs": 1.8645000000001346,
+          "hnswMs": 1.4596999999998843,
           "visited": 799,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 41,
-          "exactMs": 1.8058999999998377,
-          "hnswMs": 1.6093999999998232,
+          "exactMs": 1.8016999999999825,
+          "hnswMs": 1.505699999999706,
           "visited": 752,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 42,
-          "exactMs": 1.8045000000001892,
-          "hnswMs": 1.7218000000002576,
+          "exactMs": 2.169300000000021,
+          "hnswMs": 1.7011999999999716,
           "visited": 743,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 43,
-          "exactMs": 1.9232999999999265,
-          "hnswMs": 1.2739999999998872,
+          "exactMs": 1.8818999999998596,
+          "hnswMs": 1.338799999999992,
           "visited": 554,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 44,
-          "exactMs": 1.8239000000003216,
-          "hnswMs": 1.4002000000000407,
+          "exactMs": 1.7992999999996755,
+          "hnswMs": 1.450800000000072,
           "visited": 628,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 45,
-          "exactMs": 2.240600000000086,
-          "hnswMs": 1.2923000000000684,
+          "exactMs": 1.8570999999997184,
+          "hnswMs": 1.3090000000001965,
           "visited": 712,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 46,
-          "exactMs": 1.9636000000000422,
-          "hnswMs": 1.266700000000128,
+          "exactMs": 1.8559000000000196,
+          "hnswMs": 1.547399999999925,
           "visited": 671,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 47,
-          "exactMs": 1.9774999999999636,
-          "hnswMs": 1.2563999999997577,
+          "exactMs": 1.8391999999998916,
+          "hnswMs": 1.4043000000001484,
           "visited": 696,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 48,
-          "exactMs": 1.9129000000002634,
-          "hnswMs": 1.5061000000000604,
+          "exactMs": 1.8755000000001019,
+          "hnswMs": 1.4178000000001703,
           "visited": 738,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 49,
-          "exactMs": 1.8034999999999854,
-          "hnswMs": 1.3755999999998494,
+          "exactMs": 1.7125999999998385,
+          "hnswMs": 1.3599999999996726,
           "visited": 735,
           "fallback": false,
           "hits": 10
@@ -487,8 +487,8 @@
     {
       "size": 5000,
       "build": {
-        "ingestMs": 153.4078000000004,
-        "indexMs": 9978.086599999999,
+        "ingestMs": 151.60750000000007,
+        "indexMs": 9903.9421,
         "disk": {
           "journalMode": "wal",
           "databaseBytes": 8536064,
@@ -499,8 +499,8 @@
         "checkpointBytes": 8536064
       },
       "cold": {
-        "openMs": 1.4948999999996886,
-        "firstRecallMs": 80.72980000000098,
+        "openMs": 1.131600000000617,
+        "firstRecallMs": 82.47890000000007,
         "rebuildAdds": 0,
         "eventScans": 1,
         "eventRows": 5000,
@@ -510,15 +510,15 @@
         "writes": 0
       },
       "exact": {
-        "p50Ms": 5.328949999999168,
-        "p95Ms": 7.202900000000227
+        "p50Ms": 5.002700000000004,
+        "p95Ms": 6.637300000000323
       },
       "hnsw": {
-        "p50Ms": 2.7615500000010798,
-        "p95Ms": 4.27980000000025
+        "p50Ms": 2.6626500000002125,
+        "p95Ms": 4.448500000000422
       },
       "shortlist": 128,
-      "speedupP50": 1.9296952798236802,
+      "speedupP50": 1.8788425065253056,
       "hits": 500,
       "recallAt10": 1,
       "exactCosines": 250000,
@@ -526,7 +526,7 @@
       "cosineSavedPct": 91.7432,
       "fallbacks": 0,
       "append": {
-        "ms": 56.64559999999983,
+        "ms": 58.57480000000032,
         "adds": 10,
         "disk": {
           "journalMode": "wal",
@@ -539,400 +539,400 @@
       "samples": [
         {
           "id": 0,
-          "exactMs": 13.498500000001513,
-          "hnswMs": 3.0380999999997584,
+          "exactMs": 4.883700000000317,
+          "hnswMs": 2.7211000000006607,
           "visited": 414,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 1,
-          "exactMs": 4.8312000000005355,
-          "hnswMs": 2.6556000000000495,
+          "exactMs": 8.39469999999892,
+          "hnswMs": 2.6947000000000116,
           "visited": 415,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 2,
-          "exactMs": 5.3078999999997905,
-          "hnswMs": 2.852100000000064,
+          "exactMs": 4.8145000000004075,
+          "hnswMs": 2.573500000000422,
           "visited": 424,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 3,
-          "exactMs": 4.724799999999959,
-          "hnswMs": 2.592499999998836,
+          "exactMs": 4.550900000000183,
+          "hnswMs": 2.681300000000192,
           "visited": 428,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 4,
-          "exactMs": 4.772399999999834,
-          "hnswMs": 2.581000000000131,
+          "exactMs": 4.77219999999943,
+          "hnswMs": 2.6260999999994965,
           "visited": 392,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 5,
-          "exactMs": 4.696400000000722,
-          "hnswMs": 2.48450000000048,
+          "exactMs": 4.505299999998897,
+          "hnswMs": 2.3518000000003667,
           "visited": 407,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 6,
-          "exactMs": 4.6533999999992375,
-          "hnswMs": 2.578700000000026,
+          "exactMs": 4.8729000000003,
+          "hnswMs": 2.622800000001007,
           "visited": 398,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 7,
-          "exactMs": 4.420200000000477,
-          "hnswMs": 2.4526999999998225,
+          "exactMs": 4.475599999999758,
+          "hnswMs": 2.4465999999993073,
           "visited": 391,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 8,
-          "exactMs": 5.369399999999587,
-          "hnswMs": 2.9174000000002707,
+          "exactMs": 5.156699999999546,
+          "hnswMs": 2.988199999999779,
           "visited": 409,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 9,
-          "exactMs": 5.088399999998728,
-          "hnswMs": 4.27980000000025,
+          "exactMs": 4.9812999999994645,
+          "hnswMs": 2.665000000000873,
           "visited": 391,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 10,
-          "exactMs": 4.776499999999942,
-          "hnswMs": 2.696799999999712,
+          "exactMs": 4.765900000000329,
+          "hnswMs": 4.545200000000477,
           "visited": 436,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 11,
-          "exactMs": 4.756299999999101,
-          "hnswMs": 2.389900000000125,
+          "exactMs": 4.806899999999587,
+          "hnswMs": 2.764600000000428,
           "visited": 390,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 12,
-          "exactMs": 5.016700000000128,
-          "hnswMs": 2.7651000000005297,
+          "exactMs": 4.103699999999662,
+          "hnswMs": 2.462100000000646,
           "visited": 392,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 13,
-          "exactMs": 5.02139999999963,
-          "hnswMs": 2.5970999999990454,
+          "exactMs": 4.261199999999008,
+          "hnswMs": 2.2617000000009284,
           "visited": 405,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 14,
-          "exactMs": 4.7643000000007305,
-          "hnswMs": 2.9742999999998574,
+          "exactMs": 4.608299999999872,
+          "hnswMs": 2.495600000000195,
           "visited": 419,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 15,
-          "exactMs": 4.6340000000000146,
-          "hnswMs": 2.3629000000000815,
+          "exactMs": 4.737499999999272,
+          "hnswMs": 2.5820999999996275,
           "visited": 401,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 16,
-          "exactMs": 4.420199999998658,
-          "hnswMs": 2.576199999999517,
+          "exactMs": 5.6898999999993976,
+          "hnswMs": 3.010200000000623,
           "visited": 409,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 17,
-          "exactMs": 4.403899999999339,
-          "hnswMs": 2.3127000000004045,
+          "exactMs": 4.851500000000669,
+          "hnswMs": 2.7043999999987136,
           "visited": 406,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 18,
-          "exactMs": 5.149100000000544,
-          "hnswMs": 4.6983000000000175,
+          "exactMs": 4.952300000000832,
+          "hnswMs": 2.6374999999989086,
           "visited": 426,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 19,
-          "exactMs": 5.394499999998516,
-          "hnswMs": 2.8497999999999593,
+          "exactMs": 6.561999999999898,
+          "hnswMs": 2.658799999999246,
           "visited": 442,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 20,
-          "exactMs": 5.022099999998318,
-          "hnswMs": 2.8510000000005675,
+          "exactMs": 4.885000000000218,
+          "hnswMs": 2.5931000000000495,
           "visited": 420,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 21,
-          "exactMs": 5.40139999999883,
-          "hnswMs": 2.728900000000067,
+          "exactMs": 4.8321000000014465,
+          "hnswMs": 2.5504000000000815,
           "visited": 420,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 22,
-          "exactMs": 5.404099999999744,
-          "hnswMs": 2.7800999999999476,
+          "exactMs": 4.873700000000099,
+          "hnswMs": 2.7263999999995576,
           "visited": 414,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 23,
-          "exactMs": 5.015300000000934,
-          "hnswMs": 2.5226000000002387,
+          "exactMs": 4.775400000000445,
+          "hnswMs": 2.660299999999552,
           "visited": 402,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 24,
-          "exactMs": 4.697899999999208,
-          "hnswMs": 2.6525999999994383,
+          "exactMs": 5.024100000000544,
+          "hnswMs": 2.764499999999316,
           "visited": 428,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 25,
-          "exactMs": 5.005100000000311,
-          "hnswMs": 2.632500000001528,
+          "exactMs": 4.663300000000163,
+          "hnswMs": 2.576199999999517,
           "visited": 409,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 26,
-          "exactMs": 5.014800000000832,
-          "hnswMs": 2.718700000001263,
+          "exactMs": 4.806000000000495,
+          "hnswMs": 2.6565000000009604,
           "visited": 414,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 27,
-          "exactMs": 6.628600000000006,
-          "hnswMs": 2.696799999999712,
+          "exactMs": 4.718800000000556,
+          "hnswMs": 2.5609999999996944,
           "visited": 406,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 28,
-          "exactMs": 4.904199999999037,
-          "hnswMs": 2.6921000000002095,
+          "exactMs": 6.567500000001019,
+          "hnswMs": 2.4453000000012253,
           "visited": 394,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 29,
-          "exactMs": 5.290800000000672,
-          "hnswMs": 2.487299999998868,
+          "exactMs": 4.447599999999511,
+          "hnswMs": 2.5555999999996857,
           "visited": 419,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 30,
-          "exactMs": 4.917400000000271,
-          "hnswMs": 2.7854000000006636,
+          "exactMs": 4.669899999998961,
+          "hnswMs": 2.971400000000358,
           "visited": 419,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 31,
-          "exactMs": 5.349999999998545,
-          "hnswMs": 3.091099999999642,
+          "exactMs": 5.079099999999016,
+          "hnswMs": 2.9076999999997497,
           "visited": 403,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 32,
-          "exactMs": 5.42660000000069,
-          "hnswMs": 3.0340000000014697,
+          "exactMs": 5.027699999998731,
+          "hnswMs": 2.8549000000002707,
           "visited": 432,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 33,
-          "exactMs": 7.202900000000227,
-          "hnswMs": 3.0200000000004366,
+          "exactMs": 6.347799999999552,
+          "hnswMs": 2.7317000000002736,
           "visited": 421,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 34,
-          "exactMs": 7.191200000001118,
-          "hnswMs": 3.410200000000259,
+          "exactMs": 6.494599999999991,
+          "hnswMs": 3.5077000000001135,
           "visited": 397,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 35,
-          "exactMs": 6.690199999999095,
-          "hnswMs": 3.1955999999991036,
+          "exactMs": 6.652600000001257,
+          "hnswMs": 2.981999999999971,
           "visited": 425,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 36,
-          "exactMs": 6.731200000000172,
-          "hnswMs": 4.990900000000693,
+          "exactMs": 6.360099999999875,
+          "hnswMs": 4.448500000000422,
           "visited": 398,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 37,
-          "exactMs": 6.963799999999537,
-          "hnswMs": 2.994199999999182,
+          "exactMs": 6.637300000000323,
+          "hnswMs": 3.104299999999057,
           "visited": 418,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 38,
-          "exactMs": 6.201399999999921,
-          "hnswMs": 2.5936000000001513,
+          "exactMs": 6.247499999999491,
+          "hnswMs": 3.0213999999996304,
           "visited": 408,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 39,
-          "exactMs": 6.40650000000096,
-          "hnswMs": 2.5725000000002183,
+          "exactMs": 6.094799999998941,
+          "hnswMs": 2.681400000001304,
           "visited": 415,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 40,
-          "exactMs": 6.302300000001196,
-          "hnswMs": 2.7713999999996304,
+          "exactMs": 5.957699999999022,
+          "hnswMs": 2.6692000000002736,
           "visited": 417,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 41,
-          "exactMs": 6.561299999999392,
-          "hnswMs": 2.7445999999999913,
+          "exactMs": 5.901700000000346,
+          "hnswMs": 2.518100000001141,
           "visited": 424,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 42,
-          "exactMs": 6.898200000001452,
-          "hnswMs": 3.0080999999991036,
+          "exactMs": 6.032100000000355,
+          "hnswMs": 2.569899999998597,
           "visited": 414,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 43,
-          "exactMs": 6.637399999999616,
-          "hnswMs": 2.75800000000163,
+          "exactMs": 5.818499999999403,
+          "hnswMs": 2.522100000000137,
           "visited": 415,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 44,
-          "exactMs": 6.69839999999931,
-          "hnswMs": 2.9575000000004366,
+          "exactMs": 6.417600000000675,
+          "hnswMs": 2.9195999999992637,
           "visited": 403,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 45,
-          "exactMs": 8.406399999999849,
-          "hnswMs": 2.9039000000011583,
+          "exactMs": 6.421299999999974,
+          "hnswMs": 4.457000000000335,
           "visited": 417,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 46,
-          "exactMs": 6.5187000000005355,
-          "hnswMs": 2.863900000000285,
+          "exactMs": 5.96559999999954,
+          "hnswMs": 2.803200000000288,
           "visited": 431,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 47,
-          "exactMs": 6.674800000000687,
-          "hnswMs": 2.3443000000006577,
+          "exactMs": 6.134599999999409,
+          "hnswMs": 2.573899999999412,
           "visited": 405,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 48,
-          "exactMs": 6.577199999999721,
-          "hnswMs": 3.188400000000911,
+          "exactMs": 5.940500000000611,
+          "hnswMs": 2.561700000000201,
           "visited": 437,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 49,
-          "exactMs": 6.426400000000285,
-          "hnswMs": 2.8083000000005995,
+          "exactMs": 6.419400000000678,
+          "hnswMs": 2.480100000000675,
           "visited": 422,
           "fallback": false,
           "hits": 10
@@ -942,8 +942,8 @@
     {
       "size": 10000,
       "build": {
-        "ingestMs": 337.84840000000077,
-        "indexMs": 24737.703,
+        "ingestMs": 362.5169999999998,
+        "indexMs": 24826.100400000003,
         "disk": {
           "journalMode": "wal",
           "databaseBytes": 17092608,
@@ -954,8 +954,8 @@
         "checkpointBytes": 17092608
       },
       "cold": {
-        "openMs": 1.4513999999981024,
-        "firstRecallMs": 192.6527999999962,
+        "openMs": 2.0394999999989523,
+        "firstRecallMs": 197.00920000000042,
         "rebuildAdds": 0,
         "eventScans": 1,
         "eventRows": 10000,
@@ -965,15 +965,15 @@
         "writes": 0
       },
       "exact": {
-        "p50Ms": 10.744800000004034,
-        "p95Ms": 14.890100000004168
+        "p50Ms": 9.946349999998347,
+        "p95Ms": 13.540600000000268
       },
       "hnsw": {
-        "p50Ms": 5.43185000000085,
-        "p95Ms": 8.571800000005169
+        "p50Ms": 5.103600000002189,
+        "p95Ms": 7.590400000000955
       },
       "shortlist": 128,
-      "speedupP50": 1.9781105884739734,
+      "speedupP50": 1.9488890195144764,
       "hits": 500,
       "recallAt10": 1,
       "exactCosines": 500000,
@@ -981,7 +981,7 @@
       "cosineSavedPct": 93.2562,
       "fallbacks": 0,
       "append": {
-        "ms": 123.73760000000038,
+        "ms": 124.37299999999959,
         "adds": 10,
         "disk": {
           "journalMode": "wal",
@@ -994,400 +994,400 @@
       "samples": [
         {
           "id": 0,
-          "exactMs": 11.501100000001315,
-          "hnswMs": 5.936800000003132,
+          "exactMs": 9.368999999998778,
+          "hnswMs": 4.723299999997835,
           "visited": 675,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 1,
-          "exactMs": 10.353499999997439,
-          "hnswMs": 5.389999999999418,
+          "exactMs": 12.42460000000574,
+          "hnswMs": 4.306599999996251,
           "visited": 669,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 2,
-          "exactMs": 15.56749999999738,
-          "hnswMs": 6.267400000004272,
+          "exactMs": 8.858000000000175,
+          "hnswMs": 5.172899999997753,
           "visited": 684,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 3,
-          "exactMs": 10.929199999998673,
-          "hnswMs": 5.534699999996519,
+          "exactMs": 10.129199999995762,
+          "hnswMs": 5.318299999998999,
           "visited": 664,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 4,
-          "exactMs": 15.279900000001362,
-          "hnswMs": 8.730900000002293,
+          "exactMs": 8.908799999997427,
+          "hnswMs": 4.722300000001269,
           "visited": 667,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 5,
-          "exactMs": 11.4033999999956,
-          "hnswMs": 5.572699999996985,
+          "exactMs": 9.177199999998265,
+          "hnswMs": 4.624900000002526,
           "visited": 666,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 6,
-          "exactMs": 10.633900000000722,
-          "hnswMs": 5.034899999998743,
+          "exactMs": 9.444400000000314,
+          "hnswMs": 4.481099999997241,
           "visited": 675,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 7,
-          "exactMs": 10.015999999995984,
-          "hnswMs": 4.85460000000603,
+          "exactMs": 9.17160000000149,
+          "hnswMs": 7.237700000005134,
           "visited": 668,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 8,
-          "exactMs": 10.04439999999886,
-          "hnswMs": 5.566899999997986,
+          "exactMs": 9.068300000006275,
+          "hnswMs": 4.441599999998289,
           "visited": 666,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 9,
-          "exactMs": 11.348700000002282,
-          "hnswMs": 5.673099999999977,
+          "exactMs": 9.201099999998405,
+          "hnswMs": 4.4988999999986845,
           "visited": 669,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 10,
-          "exactMs": 14.890100000004168,
-          "hnswMs": 5.121500000001106,
+          "exactMs": 9.393400000000838,
+          "hnswMs": 5.412700000000768,
           "visited": 676,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 11,
-          "exactMs": 10.650500000003376,
-          "hnswMs": 4.613100000002305,
+          "exactMs": 9.887000000002445,
+          "hnswMs": 5.081100000003062,
           "visited": 675,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 12,
-          "exactMs": 11.57680000000255,
-          "hnswMs": 5.464399999997113,
+          "exactMs": 10.561900000000605,
+          "hnswMs": 7.590400000000955,
           "visited": 674,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 13,
-          "exactMs": 10.851000000002387,
-          "hnswMs": 5.712700000003679,
+          "exactMs": 10.133199999996577,
+          "hnswMs": 4.919099999999162,
           "visited": 661,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 14,
-          "exactMs": 10.741500000003725,
-          "hnswMs": 5.502300000000105,
+          "exactMs": 9.965199999998731,
+          "hnswMs": 4.298299999994924,
           "visited": 689,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 15,
-          "exactMs": 10.940499999996973,
-          "hnswMs": 5.444700000000012,
+          "exactMs": 9.949800000002142,
+          "hnswMs": 5.710400000003574,
           "visited": 676,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 16,
-          "exactMs": 12.62029999999504,
-          "hnswMs": 4.897799999998824,
+          "exactMs": 10.951900000000023,
+          "hnswMs": 5.537400000001071,
           "visited": 669,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 17,
-          "exactMs": 10.954899999996996,
-          "hnswMs": 5.419000000001688,
+          "exactMs": 10.317799999997078,
+          "hnswMs": 5.6854999999995925,
           "visited": 667,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 18,
-          "exactMs": 10.775199999996403,
-          "hnswMs": 5.562599999997474,
+          "exactMs": 14.529300000001967,
+          "hnswMs": 5.436600000000908,
           "visited": 691,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 19,
-          "exactMs": 10.487900000000081,
-          "hnswMs": 5.006799999995565,
+          "exactMs": 10.025399999998626,
+          "hnswMs": 4.127099999997881,
           "visited": 685,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 20,
-          "exactMs": 10.771899999999732,
-          "hnswMs": 5.282200000001467,
+          "exactMs": 10.470600000000559,
+          "hnswMs": 5.144000000000233,
           "visited": 683,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 21,
-          "exactMs": 13.303200000002107,
-          "hnswMs": 5.239399999998568,
+          "exactMs": 10.905100000003586,
+          "hnswMs": 4.332399999999325,
           "visited": 668,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 22,
-          "exactMs": 10.49330000000191,
-          "hnswMs": 5.230999999999767,
+          "exactMs": 9.671300000001793,
+          "hnswMs": 5.964500000001863,
           "visited": 671,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 23,
-          "exactMs": 10.748100000004342,
-          "hnswMs": 5.1067000000039116,
+          "exactMs": 12.048600000001898,
+          "hnswMs": 4.934399999998277,
           "visited": 670,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 24,
-          "exactMs": 10.383200000003853,
-          "hnswMs": 4.655899999997928,
+          "exactMs": 10.654399999999441,
+          "hnswMs": 5.991000000001804,
           "visited": 675,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 25,
-          "exactMs": 9.79200000000128,
-          "hnswMs": 4.75279999999475,
+          "exactMs": 10.342100000001665,
+          "hnswMs": 4.907099999996717,
           "visited": 674,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 26,
-          "exactMs": 10.642899999998917,
-          "hnswMs": 6.007200000000012,
+          "exactMs": 9.77560000000085,
+          "hnswMs": 4.775900000000547,
           "visited": 675,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 27,
-          "exactMs": 12.709900000001653,
-          "hnswMs": 5.288200000002689,
+          "exactMs": 9.535299999995914,
+          "hnswMs": 4.6005999999979394,
           "visited": 674,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 28,
-          "exactMs": 10.051400000003923,
-          "hnswMs": 5.713300000003073,
+          "exactMs": 10.211699999999837,
+          "hnswMs": 4.870199999997567,
           "visited": 660,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 29,
-          "exactMs": 11.979300000006333,
-          "hnswMs": 5.295400000002701,
+          "exactMs": 9.775000000001455,
+          "hnswMs": 7.8277000000016415,
           "visited": 676,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 30,
-          "exactMs": 10.76929999999993,
-          "hnswMs": 5.3237999999983,
+          "exactMs": 9.78469999999652,
+          "hnswMs": 5.042800000002899,
           "visited": 672,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 31,
-          "exactMs": 10.548500000004424,
-          "hnswMs": 5.498800000001211,
+          "exactMs": 9.645400000001246,
+          "hnswMs": 4.699199999995471,
           "visited": 687,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 32,
-          "exactMs": 10.518700000000536,
-          "hnswMs": 5.5781000000060885,
+          "exactMs": 9.552000000003318,
+          "hnswMs": 5.856500000001688,
           "visited": 678,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 33,
-          "exactMs": 10.794200000003912,
-          "hnswMs": 8.571800000005169,
+          "exactMs": 10.851799999996729,
+          "hnswMs": 4.983800000001793,
           "visited": 669,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 34,
-          "exactMs": 10.308100000002014,
-          "hnswMs": 5.376600000003236,
+          "exactMs": 10.667099999998754,
+          "hnswMs": 8.269700000004377,
           "visited": 688,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 35,
-          "exactMs": 10.040200000003097,
-          "hnswMs": 4.400699999998324,
+          "exactMs": 9.989900000000489,
+          "hnswMs": 5.122900000002119,
           "visited": 673,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 36,
-          "exactMs": 10.145299999996496,
-          "hnswMs": 5.814400000002934,
+          "exactMs": 9.33299999999872,
+          "hnswMs": 5.382499999999709,
           "visited": 675,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 37,
-          "exactMs": 11.267500000001746,
-          "hnswMs": 4.7475999999951455,
+          "exactMs": 9.819700000000012,
+          "hnswMs": 5.5020000000004075,
           "visited": 678,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 38,
-          "exactMs": 10.472500000003492,
-          "hnswMs": 5.577100000002247,
+          "exactMs": 9.580599999993865,
+          "hnswMs": 6.041199999999662,
           "visited": 668,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 39,
-          "exactMs": 9.730999999999767,
-          "hnswMs": 7.388800000000629,
+          "exactMs": 10.597099999999045,
+          "hnswMs": 5.372100000000501,
           "visited": 673,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 40,
-          "exactMs": 10.738399999994726,
-          "hnswMs": 5.879100000005565,
+          "exactMs": 13.540600000000268,
+          "hnswMs": 5.310199999999895,
           "visited": 669,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 41,
-          "exactMs": 10.415799999995215,
-          "hnswMs": 5.400699999998324,
+          "exactMs": 10.8153999999995,
+          "hnswMs": 5.0843000000022585,
           "visited": 666,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 42,
-          "exactMs": 11.061900000000605,
-          "hnswMs": 5.667699999998149,
+          "exactMs": 9.736100000001898,
+          "hnswMs": 5.62659999999596,
           "visited": 673,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 43,
-          "exactMs": 10.828699999998207,
-          "hnswMs": 5.767100000004575,
+          "exactMs": 9.942899999994552,
+          "hnswMs": 5.399499999999534,
           "visited": 661,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 44,
-          "exactMs": 11.235899999999674,
-          "hnswMs": 8.983199999995122,
+          "exactMs": 9.565800000003946,
+          "hnswMs": 4.771300000000338,
           "visited": 687,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 45,
-          "exactMs": 10.277900000000955,
-          "hnswMs": 5.333900000005087,
+          "exactMs": 13.915200000003097,
+          "hnswMs": 4.7123999999967054,
           "visited": 678,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 46,
-          "exactMs": 10.687799999999697,
-          "hnswMs": 5.300199999997858,
+          "exactMs": 10.579799999999523,
+          "hnswMs": 5.471299999997427,
           "visited": 686,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 47,
-          "exactMs": 10.555400000004738,
-          "hnswMs": 4.915500000002794,
+          "exactMs": 9.895700000000943,
+          "hnswMs": 4.874199999998382,
           "visited": 682,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 48,
-          "exactMs": 10.80109999999695,
-          "hnswMs": 5.539299999996729,
+          "exactMs": 9.78859999999986,
+          "hnswMs": 5.624100000000908,
           "visited": 690,
           "fallback": false,
           "hits": 10
         },
         {
           "id": 49,
-          "exactMs": 10.031299999995099,
-          "hnswMs": 5.079300000004878,
+          "exactMs": 11.26480000000447,
+          "hnswMs": 4.8554000000003725,
           "visited": 674,
           "fallback": false,
           "hits": 10
@@ -1418,7 +1418,7 @@
       }
     },
     "warm": {
-      "ms": 24.617899999997462,
+      "ms": 23.381500000003143,
       "result": {
         "annVectors": 0,
         "keyAnnVectors": 0,
@@ -1455,279 +1455,279 @@
     "metrics": {
       "stats": {
         "uncached": {
-          "p50Ms": 18.65119999999297,
-          "p95Ms": 29.783699999999953
+          "p50Ms": 19.063099999999395,
+          "p95Ms": 27.12539999999717
         },
         "persisted": {
-          "p50Ms": 0.09549999999580905,
-          "p95Ms": 0.23040000000037253
+          "p50Ms": 0.0996000000013737,
+          "p95Ms": 0.20040000000153668
         },
-        "speedupP50": 195.30052356870644
+        "speedupP50": 191.39658634273567
       },
       "listStaleProcedures": {
         "uncached": {
-          "p50Ms": 13.57549999999901,
-          "p95Ms": 22.184699999997974
+          "p50Ms": 13.701000000000931,
+          "p95Ms": 22.44890000000305
         },
         "persisted": {
-          "p50Ms": 0.4180999999953201,
-          "p95Ms": 0.4482999999963795
+          "p50Ms": 0.41849999999976717,
+          "p95Ms": 0.46499999999650754
         },
-        "speedupP50": 32.4695049034943
+        "speedupP50": 32.73835125450073
       },
       "openAndBoth": {
         "uncached": {
-          "p50Ms": 35.714700000004086,
-          "p95Ms": 43.73120000000199
+          "p50Ms": 40.26620000000548,
+          "p95Ms": 42.33129999999073
         },
         "persisted": {
-          "p50Ms": 1.739000000001397,
-          "p95Ms": 2.803299999992305
+          "p50Ms": 1.9842999999964377,
+          "p95Ms": 2.5486999999993714
         },
-        "speedupP50": 20.53749281194675
+        "speedupP50": 20.29239530316876
       }
     },
     "samples": {
       "uncached": [
         {
-          "openMs": 1.0253000000011525,
-          "listStaleProcedures": 14.606700000003912,
-          "stats": 20.082699999999022,
-          "openAndBoth": 35.714700000004086,
+          "openMs": 0.9953000000023167,
+          "listStaleProcedures": 21.802199999998265,
+          "stats": 18.62449999999808,
+          "openAndBoth": 41.42199999999866,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 1.4008000000030734,
-          "stats": 29.783699999999953,
-          "listStaleProcedures": 12.546699999998964,
-          "openAndBoth": 43.73120000000199,
+          "openMs": 1.4671999999991385,
+          "stats": 19.040399999998044,
+          "listStaleProcedures": 14.057999999997264,
+          "openAndBoth": 34.56559999999445,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 1.1344000000026426,
-          "listStaleProcedures": 13.606699999996636,
-          "stats": 18.65119999999297,
-          "openAndBoth": 33.39229999999225,
+          "openMs": 1.0548000000053435,
+          "listStaleProcedures": 22.44890000000305,
+          "stats": 17.781099999992875,
+          "openAndBoth": 41.28480000000127,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 1.5476000000053318,
-          "stats": 27.374799999997776,
-          "listStaleProcedures": 12.470000000001164,
-          "openAndBoth": 41.39240000000427,
+          "openMs": 1.6390000000028522,
+          "stats": 19.52660000000469,
+          "listStaleProcedures": 13.648800000002666,
+          "openAndBoth": 34.81440000001021,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 0.8459000000002561,
-          "listStaleProcedures": 13.57549999999901,
-          "stats": 17.10960000000341,
-          "openAndBoth": 31.531000000002678,
+          "openMs": 1.022899999996298,
+          "listStaleProcedures": 21.500200000002224,
+          "stats": 18.54439999999886,
+          "openAndBoth": 41.06749999999738,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 1.2756999999983236,
-          "stats": 26.802199999998265,
-          "listStaleProcedures": 13.101999999998952,
-          "openAndBoth": 41.17989999999554,
+          "openMs": 1.4593000000022585,
+          "stats": 18.19220000000496,
+          "listStaleProcedures": 12.143700000000536,
+          "openAndBoth": 31.795200000007753,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 0.8591000000014901,
-          "listStaleProcedures": 13.873099999997066,
-          "stats": 17.725500000000466,
-          "openAndBoth": 32.45769999999902,
+          "openMs": 0.827899999996589,
+          "listStaleProcedures": 14.006600000000617,
+          "stats": 25.44369999999617,
+          "openAndBoth": 40.278199999993376,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 1.6027000000030966,
-          "stats": 18.567800000004354,
-          "listStaleProcedures": 22.184699999997974,
-          "openAndBoth": 42.355200000005425,
+          "openMs": 1.3456000000005588,
+          "stats": 19.108399999997346,
+          "listStaleProcedures": 13.38969999999972,
+          "openAndBoth": 33.843699999997625,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 1.1322000000000116,
-          "listStaleProcedures": 13.563399999999092,
-          "stats": 17.02100000000064,
-          "openAndBoth": 31.716599999999744,
+          "openMs": 0.9245999999984633,
+          "listStaleProcedures": 14.281299999995099,
+          "stats": 27.12539999999717,
+          "openAndBoth": 42.33129999999073,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 1.4763999999995576,
-          "stats": 20.049400000003516,
-          "listStaleProcedures": 21.73189999999886,
-          "openAndBoth": 43.25770000000193,
+          "openMs": 1.2885999999998603,
+          "stats": 18.51980000000185,
+          "listStaleProcedures": 12.585299999998824,
+          "openAndBoth": 32.393700000000536,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 0.8070000000006985,
-          "listStaleProcedures": 13.495800000004238,
-          "stats": 16.970800000002782,
-          "openAndBoth": 31.27360000000772,
+          "openMs": 1.246899999998277,
+          "listStaleProcedures": 13.701000000000931,
+          "stats": 26.175499999997555,
+          "openAndBoth": 41.123399999996764,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 1.38470000000234,
-          "stats": 19.23399999999674,
-          "listStaleProcedures": 19.87220000000525,
-          "openAndBoth": 40.49090000000433,
+          "openMs": 1.4426999999996042,
+          "stats": 18.210999999995693,
+          "listStaleProcedures": 12.803800000001502,
+          "openAndBoth": 32.4574999999968,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 0.9791000000041095,
-          "listStaleProcedures": 13.437700000002224,
-          "stats": 18.45889999999781,
-          "openAndBoth": 32.875700000004144,
+          "openMs": 0.9870999999984633,
+          "listStaleProcedures": 13.672299999998359,
+          "stats": 25.681299999996554,
+          "openAndBoth": 40.340699999993376,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 1.728399999999965,
-          "stats": 18.812700000002224,
-          "listStaleProcedures": 13.349900000001071,
-          "openAndBoth": 33.89100000000326,
+          "openMs": 1.5743000000002212,
+          "stats": 19.063099999999395,
+          "listStaleProcedures": 12.727200000001176,
+          "openAndBoth": 33.36460000000079,
           "eventScans": 2,
           "eventRows": 10000
         },
         {
-          "openMs": 0.9856999999974505,
-          "listStaleProcedures": 21.59429999999702,
-          "stats": 17.68130000000383,
-          "openAndBoth": 40.2612999999983,
+          "openMs": 1.035600000002887,
+          "listStaleProcedures": 13.847099999999045,
+          "stats": 25.38350000000355,
+          "openAndBoth": 40.26620000000548,
           "eventScans": 2,
           "eventRows": 10000
         }
       ],
       "persisted": [
         {
-          "openMs": 1.039199999999255,
-          "listStaleProcedures": 0.4192999999941094,
-          "stats": 0.08370000000286382,
-          "openAndBoth": 1.5421999999962281,
+          "openMs": 1.302400000000489,
+          "listStaleProcedures": 0.43559999999706633,
+          "stats": 0.0996000000013737,
+          "openAndBoth": 1.837599999998929,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 1.247400000000198,
-          "stats": 0.20790000000124564,
-          "listStaleProcedures": 0.4180999999953201,
-          "openAndBoth": 1.8733999999967637,
+          "openMs": 1.3634999999994761,
+          "stats": 0.20040000000153668,
+          "listStaleProcedures": 0.4203999999954249,
+          "openAndBoth": 1.9842999999964377,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 1.2273999999961234,
-          "listStaleProcedures": 0.4482999999963795,
-          "stats": 0.09549999999580905,
-          "openAndBoth": 1.771199999988312,
+          "openMs": 1.0230999999985215,
+          "listStaleProcedures": 0.4510999999984051,
+          "stats": 0.09060000000317814,
+          "openAndBoth": 1.5648000000001048,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 1.2858000000051106,
-          "stats": 0.18260000000009313,
-          "listStaleProcedures": 0.3856000000014319,
-          "openAndBoth": 1.8540000000066357,
+          "openMs": 1.521999999997206,
+          "stats": 0.18660000000090804,
+          "listStaleProcedures": 0.41849999999976717,
+          "openAndBoth": 2.1270999999978812,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 0.8582999999998719,
-          "listStaleProcedures": 0.4069000000017695,
-          "stats": 0.07960000000457512,
-          "openAndBoth": 1.3448000000062166,
+          "openMs": 1.3585999999995693,
+          "listStaleProcedures": 0.40160000000469154,
+          "stats": 0.07940000000235159,
+          "openAndBoth": 1.8396000000066124,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 1.243799999996554,
-          "stats": 0.1636999999973341,
-          "listStaleProcedures": 0.39910000000236323,
-          "openAndBoth": 1.8065999999962514,
+          "openMs": 1.6956999999965774,
+          "stats": 0.18699999999807915,
+          "listStaleProcedures": 0.428699999996752,
+          "openAndBoth": 2.3113999999914085,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 0.9087999999974272,
-          "listStaleProcedures": 0.4342000000033295,
-          "stats": 0.08249999999679858,
-          "openAndBoth": 1.4254999999975553,
+          "openMs": 0.9560999999957858,
+          "listStaleProcedures": 0.41939999999885913,
+          "stats": 0.09320000000298023,
+          "openAndBoth": 1.4686999999976251,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 1.24210000000312,
-          "stats": 0.15249999999650754,
-          "listStaleProcedures": 0.3444000000017695,
-          "openAndBoth": 1.739000000001397,
+          "openMs": 1.7117999999973108,
+          "stats": 0.15679999999701977,
+          "listStaleProcedures": 0.3504000000029919,
+          "openAndBoth": 2.2189999999973224,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 1.1368000000002212,
-          "listStaleProcedures": 0.41999999999825377,
-          "stats": 0.0834000000031665,
-          "openAndBoth": 1.6402000000016415,
+          "openMs": 0.9164999999993597,
+          "listStaleProcedures": 0.4109000000025844,
+          "stats": 0.09070000000065193,
+          "openAndBoth": 1.418100000002596,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 1.2969000000011874,
-          "stats": 0.23040000000037253,
-          "listStaleProcedures": 0.4066000000020722,
-          "openAndBoth": 1.9339000000036322,
+          "openMs": 1.503499999998894,
+          "stats": 0.18530000000464497,
+          "listStaleProcedures": 0.3625000000029104,
+          "openAndBoth": 2.0513000000064494,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 1.0023000000001048,
-          "listStaleProcedures": 0.41859999999724096,
-          "stats": 0.08550000000104774,
-          "openAndBoth": 1.5063999999983935,
+          "openMs": 2.0043000000005122,
+          "listStaleProcedures": 0.46499999999650754,
+          "stats": 0.07940000000235159,
+          "openAndBoth": 2.5486999999993714,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 2.2440999999962514,
-          "stats": 0.165499999995518,
-          "listStaleProcedures": 0.3937000000005355,
-          "openAndBoth": 2.803299999992305,
+          "openMs": 1.9748000000035972,
+          "stats": 0.14549999999871943,
+          "listStaleProcedures": 0.3724000000001979,
+          "openAndBoth": 2.4927000000025146,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 1.1843000000008033,
-          "listStaleProcedures": 0.42269999999552965,
-          "stats": 0.07310000000143191,
-          "openAndBoth": 1.6800999999977648,
+          "openMs": 1.2998000000006869,
+          "listStaleProcedures": 0.42550000000483124,
+          "stats": 0.0753000000040629,
+          "openAndBoth": 1.800600000009581,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 1.3995999999970081,
-          "stats": 0.16780000000289874,
-          "listStaleProcedures": 0.37079999999696156,
-          "openAndBoth": 1.9381999999968684,
+          "openMs": 1.5318999999944936,
+          "stats": 0.16500000000087311,
+          "listStaleProcedures": 0.3853000000017346,
+          "openAndBoth": 2.0821999999971013,
           "eventScans": 0,
           "eventRows": 0
         },
         {
-          "openMs": 0.9887999999991735,
-          "listStaleProcedures": 0.4415999999982887,
-          "stats": 0.08819999999832362,
-          "openAndBoth": 1.5185999999957858,
+          "openMs": 1.1837999999988824,
+          "listStaleProcedures": 0.405800000000454,
+          "stats": 0.07620000000315486,
+          "openAndBoth": 1.6658000000024913,
           "eventScans": 0,
           "eventRows": 0
         }

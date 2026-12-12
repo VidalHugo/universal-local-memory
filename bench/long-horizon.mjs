@@ -119,6 +119,7 @@ if (process.argv[2] === '--worker') {
         timing: 'Fresh worker/SQLite per scale. First engine.recall after reopen reported separately. Three permuted rounds of 32 queries, nearest-rank percentiles. Includes planning, sparse prefilter, graph retrieval, packing. No embedding, CE, QA or LLM services.',
         resourceMeasurement: 'OS peak RSS through query completion per worker, including tokenizer, generation, writing and cold load. Database bytes after close/WAL checkpoint.',
         node: process.version, platform: platform(), processor: cpus()[0].model, options, windowTurns: 64, rows};
-    await writeJson(join(root, 'bench/results/stage3-long-horizon.json'), result);
+    // Stage 3 is frozen. Keep the current implementation's measurements separate.
+    await writeJson(join(root, 'bench/results/v1-long-horizon.json'), result);
     console.table(rows.map(({outcomes, corpusSha256, ...summary}) => summary));
 }

@@ -83,7 +83,7 @@ function salientCues({passage, row, sourceIds, text: content}, original, querySu
 
 export function bridgeQueries(queries, plan, ranked, projection, sourceAllowed, details, {salientSingleHit = false} = {}) {
     const best = ranked.slice(0, 6).filter(row => (row.relevance === undefined || row.relevance >= 0.12) &&
-        (!salientSingleHit || row.sourceIds.every(sourceAllowed)));
+        row.sourceIds.length && row.sourceIds.every(sourceAllowed));
     if (!best.length) return [];
     const covered = new Set(best.flatMap(row => row.queryIndices ?? []));
     const missing = queries.filter((_, i) => i && !covered.has(i));

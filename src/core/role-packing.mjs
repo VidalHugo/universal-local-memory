@@ -206,7 +206,7 @@ export async function renderRoleContext(pack, {state, primary, primaryIds, neigh
             const spans = guarded ? assistantWindows(event, weights, row ?? full, cap, sourceCost, targets) :
                 [options.roleAwarePacking || zoom.has(event.id) || !row ? full : {start: row.start, end: row.end}];
             if (!spans.length) return false;
-            const line = sourceLine(event, spans, referenceTime, options.temporalHeaders);
+            const line = (state.warnings?.get(event.id) ?? '') + sourceLine(event, spans, referenceTime, options.temporalHeaders);
             const group = {event, spans, row, line, premiseOf};
             if (fitsContext(render([...picked.values(), group]), allowance)) {
                 picked.set(event.id, group);
@@ -252,7 +252,7 @@ export async function renderRoleContext(pack, {state, primary, primaryIds, neigh
         pack[group] = [];
         if (hyper && !(group === 'procedures' && options.proceduralFraming)) continue;
         for (const row of rows) {
-            const record = {row, line: escapeTokenMarkers(formatDerived(row, group, options))};
+            const record = {row, line: formatDerived(row, group, options)};
             if (fitsContext(render(evidence, [...derived, record]), allowance)) {
                 derived.push(record);
                 pack[group].push(row);

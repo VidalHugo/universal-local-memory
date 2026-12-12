@@ -80,9 +80,15 @@ export function mergeDerived(layers, scope, {events, active, known, latest}) {
     const units = new Map(), summaries = new Map(), closures = new Map(), counts = new Map(), graphClosures = new Map();
     const entities = new Map(), relations = new Map();
     let knowledge;
-    const sources = () => latest ? active : knowledge ??= new Map([...active,
+    // Legacy retrospective graph queries admit later reports of earlier events.
+    // A strict projection requires visible sources.
+    const sources = () => latest || scope.strictSources ? active : knowledge ??= new Map([...active,
         ...[...visibleState(events, {...scope, asOf: 8.64e15}).active].filter(([, event]) => event.occurredAt > scope.asOf)]);
     const supported = (row, graph = false) => {
+        // Filter before a same-id descendant can shadow an inherited row,
+        // or a later successor can close a still-current unit or graph edge.
+        if (scope.strictSources && row.validFrom > scope.asOf) return false;
+        if (scope.sourceClock && !row.sourceIds.every(id => known.has(id) && scope.sourceClock.allows(known.get(id)))) return false;
         if (row.observation) return row.sourceIds.every(id => active.has(id));
         // Repair lineage retains superseded evidence, but never erased evidence.
         if (row.kind === 'procedure' && row.repairOf) return row.sourceIds.every(id => (known ?? active).has(id));

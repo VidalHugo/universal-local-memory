@@ -1,4 +1,5 @@
 import {bytes} from './retrieval.mjs';
+import {contextLine} from './context-window.mjs';
 
 const quantity = /\bhow (?:much|many|long|old|often)\b|多少|几个|几项|总共|多久|相隔/u;
 
@@ -32,7 +33,7 @@ export function appendAssistedNotes(base, inferences, visible, countTokens, cap,
     const baseTokens = countTokens(base);
     for (const {statement,sourceIds} of inferences) {
         if (!sourceIds?.length || !sourceIds.every(id => visible.has(id))) continue;
-        const addition = statement.replace(/\s+/gu,' ').trim() + ' [' + sourceIds.join(', ') + ']';
+        const addition = contextLine(statement.replace(/\s+/gu,' ').trim() + ' [' + sourceIds.join(', ') + ']');
         const note = '\nEvidence notes:\n' + [...lines,addition].join('\n');
         if (countTokens(note) > 175 || countTokens(base+note) > Math.min(cap,baseTokens+175) || bytes(base+note) > budgetBytes) continue;
         lines.push(addition);

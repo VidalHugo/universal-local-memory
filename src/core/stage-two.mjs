@@ -1,4 +1,5 @@
 import {retrieveFiveWays} from './retrieval-five.mjs';
+import {derivedKey} from './branch-index.mjs';
 import {temporalPlan} from './temporal.mjs';
 import {packVector} from './vectors.mjs';
 import {adjacentTurns, renderContext} from './context-window.mjs';
@@ -78,12 +79,19 @@ export async function recallFive({query, plan, stage, state, keys, visible, merg
     const trace = {queryPlan: options.explain ? plan : {intent: plan.intent, windows: plan.windows, mode: plan.mode,
         subQueryCount: plan.subQueries.length, usage: plan.usage, cacheHit: plan.cacheHit},
         reranker: 'heuristic', rerankMs: 0, rerankBatches: [], hops: 1};
-    const enabled = model && limits.budget && limits.tokens !== 0 && (state.vectors.size || keys.vectors.size);
+    const order = options.temporal === false ? undefined : options.temporal?.order ?? plan.order;
+    const temporal = options.temporal === false ? false : {...options.temporal, order};
+    const clock = temporalPlan(query, temporal, referenceTime);
+    // A namespace graph can contain only inaccessible vectors. Neither an
+    // encoder call nor the semantic trace should reveal that fact.
+    const eligible = history ? state.known : state.active;
+    const enabled = model && limits.budget && limits.tokens !== 0 && (
+        state.vectors.size && eligible.values().some(row => state.vectors.has(row.id) && clock.allows(row)) ||
+        keys.vectors.size && visible.items.some(({row}) => keys.vectors.has(derivedKey(row)) &&
+            row.sourceIds.every(id => eligible.has(id) && clock.allows(eligible.get(id)))));
     const queries = [...new Set([plan.expandedQuery || query, ...plan.subQueries])];
     const queryVectors = await queryEmbeddings(encoder, queries, enabled, options.signal);
     const width = policy ? policy.width : 48;
-    const order = options.temporal === false ? undefined : options.temporal?.order ?? plan.order;
-    const temporal = options.temporal === false ? false : {...options.temporal, order};
     const args = {state: {...state, evidence: merged.evidence, asOf: scope.asOf}, keys, projection: visible, plan,
         temporal, referenceTime, history, limit: width, graph: options.graph !== false, ann: options.ann,
         archivePrefilter: gated && options.archivePrefilter !== false,
@@ -100,7 +108,6 @@ export async function recallFive({query, plan, stage, state, keys, visible, merg
         timeoutMs: options.rerankTimeoutMs ?? 15000, signal: options.signal};
     let ranked = await jointRerank(query, first.candidates, rankOpts);
     if (gated) await scoreFacets(plan.subQueries, ranked, first.weights, rankOpts);
-    const clock = temporalPlan(query, temporal, referenceTime);
     let gate = gated && packingGate(plan, ranked);
     const bridges = [];
     const canHop = options.bridgeExpansion || (gated ? gate.scoresAvailable && gate.topScore >= 0.15 : stage === 'S2-D');

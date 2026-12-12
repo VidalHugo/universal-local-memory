@@ -11,6 +11,7 @@ import {bytes} from './retrieval.mjs';
 // Ordinary derived facts may be added to inherited sources after a fork.
 // Learned procedures resolve against the dependency versions captured at fork.
 async function projection(tx, state, scope, history, warm = false) {
+    scope = {...scope, strictSources: true};
     const layers = await derivedLayers(tx, scope, state.spans);
     const merged = mergeDerived(layers, scope, state);
     const visible = visibleDerived(merged, scope, history);
@@ -187,7 +188,7 @@ async function inspect(tx, scope, config, warm = false) {
     if (warm) {
         await save(tx, spans);
         await writeCachedProcedureGraph(tx, scope, spans, {procedures}, boundaries);
-        return;
+        return state;
     }
     const stamp = cached?.stamp ?? await branchStamp(tx, scope, spans);
     return {result, stamp, save};

@@ -13,8 +13,8 @@
   <a href="https://github.com/VidalHugo/universal-local-memory/actions/workflows/test.yml"><img alt="CI" src="https://github.com/VidalHugo/universal-local-memory/actions/workflows/test.yml/badge.svg" /></a>
   <img alt="Node >= 24" src="https://img.shields.io/badge/node-%3E%3D24-339933?logo=node.js&logoColor=white" />
   <img alt="Zero Runtime Dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen" />
-  <img alt="Tests 287/287" src="https://img.shields.io/badge/tests-287%2F287%20passing-brightgreen" />
-  <img alt="Line Coverage 99.22%" src="https://img.shields.io/badge/coverage-99.22%25-brightgreen" />
+  <img alt="Tests 318/318" src="https://img.shields.io/badge/tests-318%2F318%20passing-brightgreen" />
+  <img alt="Line Coverage 99.34%" src="https://img.shields.io/badge/coverage-99.34%25-brightgreen" />
   <img alt="TypeScript Strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" />
   <img alt="MCP 10 Tools" src="https://img.shields.io/badge/MCP-10%20tools-6B4FBB" />
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-blue" />
@@ -213,7 +213,11 @@ try {
 
 `indexPending()` persists separate HNSW graphs for passage and fact-key vectors once each exceeds 256 spans. Search applies the branch, reader and time filters before admitting hits. Use `recall(query, {ann: false})` for an exact Int8 comparison. The selected path appears in `pack.trace.vectorIndex`.
 
-`warmIndexes(scope)` also builds small graphs, caches statistics and stores the procedure dependency graph. It uses existing embeddings and makes no encoder calls. It returns `annVectors`, `keyAnnVectors`, `statsCached` and `procedureGraphCached`. The two counts cover the namespace and encoder. Statistics and procedures are scoped to the branch, principal and time interval. Pass `persistCache: false` to `stats()` or `listStaleProcedures()` to skip automatic writeback.
+`warmIndexes(scope)` also builds small graphs, caches statistics and stores the procedure dependency graph. It uses existing embeddings and makes no encoder calls. It returns `annVectors`, `keyAnnVectors`, `statsCached` and `procedureGraphCached`. Specifying `principal` (including `null`), `branch`, `asOf` or `knownAt` limits the counts to visible spans. A maintenance call with no options or only `namespace` returns physical totals for that namespace and encoder. Statistics and procedures are scoped to the branch, principal and time interval. Pass `persistCache: false` to `stats()` or `listStaleProcedures()` to skip automatic writeback.
+
+After upgrading an existing vector store, run the usual `indexPending()` loop for each scope to populate the branch-specific fact keys. Existing passage embeddings are reused.
+
+Use `exportSnapshot(scope)` for a reader’s view. Reserve `exportSnapshot({namespace, full: true})` for trusted backups. It includes private data across branches and rejects any principal, branch or time restriction. Keep access to the engine and its storage under application control.
 
 `fast-v3` and `hyper-v2` label successful procedures, failure guardrails and stale procedures in the reader context. Set `proceduralFraming` explicitly to override this behavior. `sampleCount` and the 95% Wilson lower bound use matching feedback only. A lower bound of at least 0.5 earns the `proven` tier unless the procedure is cautionary.
 
@@ -286,7 +290,19 @@ console.log(repaired.units[0].steps); // ['Compute HMAC-SHA256', 'Set header X-S
 
 ## Comprehensive Local Benchmarks & Engineering Matrix
 
-Beyond the 500-question cloud leaderboard above, every subsystem is benchmarked locally under frozen splits and SHA-256 verification ([full methodology & reproduction commands](bench/README.md)):
+### Wave 5 offline verification
+
+[318/318 tests passed](bench/results/v1-wave5-verification.json) with 99.34% line coverage across 59 source modules. Strict TypeScript passed. The [52 bilingual synthetic histories](bench/results/v1-hard-archetypes.json) use the same fixtures and scoring script as Wave 4. No reader or judge ran.
+
+| Preset | Complete L2 | Exact ledger | Ordinal | Both hops | Reject miss | Accept advice | Procedure | Safety | False abstentions | Within both budgets |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Fast-V3 | 52/52 | 32/32 | 6/6 | 6/6 | 4/4 | 4/4 | 2/2 | 2/2 | 0/48 | 62/62 |
+| Hyper-V2 | 52/52 | 32/32 | 6/6 | 6/6 | 4/4 | 4/4 | 2/2 | 2/2 | 0/48 | 62/62 |
+
+The 62 calls include six controls with hop 2 disabled and four advice requests. Each call had a limit of 900 tokens and 4,500 bytes. In all six bridge cases, enabling hop 2 brought both original turns into L2.
+
+- [SQLite and HNSW](bench/results/v1-scale-ann.json) at 10,000 × 384 achieved 100% Recall@10 against exact Int8, with 93.26% fewer cosine comparisons. Median recall time fell from 9.946 to 5.104 ms. Across 15 reopens per condition, cached `stats()` was 191.4× faster at the median.
+- [Long horizon](bench/results/v1-long-horizon.json) used S3-A. At 101,000 tokens and 10,000 turns, Recall@5 was 31/32 and warm P95 was 5.924 ms. The tables below retain [historical measurements](bench/README.md).
 
 ### Local Ablation & Long-Horizon Benchmarks (100% Local Ollama `qwen2.5:7b` + RTX 5060 GPU)
 
@@ -332,10 +348,11 @@ npm run test:coverage
 node test/pack-smoke.mjs # Offline tarball production install verification (0 runtime deps)
 npm run bench:hard
 npm run bench:scale
+node bench/long-horizon.mjs
 npm run bench:stage7:preflight
 ```
 
-The [hard cases](bench/results/v1-hard-archetypes.json) measure synthetic evidence delivery and arithmetic. The [SQLite report](bench/results/v1-scale-ann.json) includes raw latency samples. [Stage 7](bench/README.md) runs the separate 500-question public QA protocol. Preflight is offline and lists missing assets.
+[Stage 7](bench/README.md) passed offline preflight for both presets with zero external requests. The 500-question QA run still requires the dataset, official scoring scripts, Python environment and frozen vectors. Stage 6 scores are historical.
 
 To reproduce the older Stage 6 runs with your own `OPENAI_API_KEY`:
 

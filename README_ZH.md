@@ -13,8 +13,8 @@
   <a href="https://github.com/VidalHugo/universal-local-memory/actions/workflows/test.yml"><img alt="CI" src="https://github.com/VidalHugo/universal-local-memory/actions/workflows/test.yml/badge.svg" /></a>
   <img alt="Node >= 24" src="https://img.shields.io/badge/node-%3E%3D24-339933?logo=node.js&logoColor=white" />
   <img alt="零运行时外部依赖" src="https://img.shields.io/badge/dependencies-0-brightgreen" />
-  <img alt="测试 287/287" src="https://img.shields.io/badge/tests-287%2F287%20passing-brightgreen" />
-  <img alt="行覆盖率 99.22%" src="https://img.shields.io/badge/coverage-99.22%25-brightgreen" />
+  <img alt="测试 318/318" src="https://img.shields.io/badge/tests-318%2F318%20passing-brightgreen" />
+  <img alt="行覆盖率 99.34%" src="https://img.shields.io/badge/coverage-99.34%25-brightgreen" />
   <img alt="TypeScript Strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" />
   <img alt="10 工具 MCP" src="https://img.shields.io/badge/MCP-10%20tools-6B4FBB" />
   <img alt="MIT 许可证" src="https://img.shields.io/badge/license-MIT-blue" />
@@ -206,7 +206,11 @@ try {
 
 `indexPending()` 分别统计原文和事实键的向量片段。单个索引超过 256 个片段后，自动构建并保存 HNSW 图。候选结果受分支、读者权限和时间范围限制。用 `recall(query, {ann: false})` 做精确 Int8 对照，实际检索路径见 `pack.trace.vectorIndex`。
 
-`warmIndexes(scope)` 也会为小语料建图，同时保存分支统计和程序依赖图。它只使用已有向量，不调用编码器。返回值中的 `annVectors` 和 `keyAnnVectors` 统计该命名空间和编码器下的片段数，`statsCached` 和 `procedureGraphCached` 表示当前分支、读者和时间视图的缓存状态。调用 `stats()` 或 `listStaleProcedures()` 时传入 `persistCache: false` 可关闭自动回写。
+`warmIndexes(scope)` 也会为小语料建图，同时保存分支统计和程序依赖图。它只使用已有向量，不调用编码器。返回值中的 `annVectors` 和 `keyAnnVectors` 在显式传入 `principal`（含 `null`）、`branch`、`asOf` 或 `knownAt` 时只统计可见片段。无参数或只传 `namespace` 的维护调用返回该命名空间和编码器下的物理片段总数。`statsCached` 和 `procedureGraphCached` 表示当前分支、读者和时间视图的缓存状态。调用 `stats()` 或 `listStaleProcedures()` 时传入 `persistCache: false` 可关闭自动回写。
+
+已有向量库升级后，按原来的方式在各个可见范围内循环调用 `indexPending()`，补齐区分分支的事实键向量。原文向量可以复用。
+
+按读者权限导出时用 `exportSnapshot(scope)`。仅在可信备份流程中使用 `exportSnapshot({namespace, full: true})`，它包含各分支的私有数据，禁止同时指定读者、分支或时间限制。应用应控制对引擎和底层存储的访问。
 
 `fast-v3` 和 `hyper-v2` 默认在阅读上下文中区分成功步骤、失败警示和过期流程。可用 `proceduralFraming` 显式开关。样本数 `sampleCount` 和 95% Wilson 下界只计入适用范围匹配的反馈。除需警示的流程外，下界达到 0.5 时，置信等级为 `proven`。
 
@@ -249,7 +253,7 @@ print(request("recall", {"query": "我的门禁卡在哪？"})["l2Evidence"][0][
 
 ---
 
-## 本地多基准实测与能力矩阵
+## 历史本地评测与能力矩阵
 
 完整评测方法与复现命令见 [`bench/README.md`](bench/README.md) 及逐项源码依据 [`bench/oss-capabilities.md`](bench/oss-capabilities.md)：
 
@@ -263,9 +267,20 @@ print(request("recall", {"query": "我的门禁卡在哪？"})["l2Evidence"][0][
 
 ---
 
-## v1 本地基准与 Stage 7
+## Wave 5 本地验证与 Stage 7
 
-运行 `npm run bench:hard` 和 `npm run bench:scale` 生成[中英文合成难例报告](bench/results/v1-hard-archetypes.json)和 [SQLite 规模报告](bench/results/v1-scale-ann.json)。运行 `npm run bench:stage7:preflight` 可离线检查 500 题评测的准备情况。详见[评测说明](bench/README.md)。
+[318/318 项测试通过](bench/results/v1-wave5-verification.json)，59 个源码模块行覆盖率 99.34%，TypeScript 严格检查通过。[52 组中英文合成历史](bench/results/v1-hard-archetypes.json)沿用 Wave 4 题集和评分脚本，未调用阅读器或裁判。
+
+| 预设 | L2 完整送达 | 账本精确匹配 | 序号 | 两跳 | 拒绝诱饵 | 放行建议 | 流程 | 安全 | 误拒 | 双预算合规 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Fast-V3 | 52/52 | 32/32 | 6/6 | 6/6 | 4/4 | 4/4 | 2/2 | 2/2 | 0/48 | 62/62 |
+| Hyper-V2 | 52/52 | 32/32 | 6/6 | 6/6 | 4/4 | 4/4 | 2/2 | 2/2 | 0/48 | 62/62 |
+
+每档 62 次调用包含 6 次关闭第二跳的对照和 4 次建议请求，每次上限为 900 token 和 4,500 字节。6 道桥接题都在开启第二跳后才集齐两条 L2 原文。
+
+- [SQLite 规模测试](bench/results/v1-scale-ann.json)在 10,000 × 384 下，HNSW 相对精确 Int8 检索的 Recall@10 为 100%，余弦计算减少 93.26%，召回 P50 从 9.946 ms 降至 5.104 ms。每组重开 15 次，缓存使 `stats()` 的 P50 加速 191.4 倍。
+- [长期压力测试](bench/results/v1-long-horizon.json)使用 S3-A。101,000 token、10,000 轮时 Recall@5 为 31/32，热查询 P95 为 5.924 ms。
+- [Stage 7 离线预检](bench/README.md)两档均通过，外部请求为 0。正式 500 题问答仍缺题集、官方评分脚本、Python 环境和冻结向量库。Stage 6 分数沿用历史记录。
 
 ## 诚实局限与下一步路线
 

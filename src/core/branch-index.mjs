@@ -8,14 +8,17 @@ import {readPersistedAnn, writePersistedAnn} from './persistent-index.mjs';
 import {vectorSpanKey} from './vectors.mjs';
 
 const emptyVectors = {vectors: new Map(), size: 0, version: 0};
+// A generated id is immutable only within its originating branch. Preserve
+// that identity through projected rows without adding it to JSON or exports.
+const origin = Symbol('derived origin');
 
 export function derivedKey(row) {
     if (row.observation) return;
     if (!row.generated || row.level === 0 || row.type === 'relation' || row.state === 'superseded' && row.level !== undefined) return;
-    return partitionKey(row.level === 1 ? 'observation' : 'unit', row.id);
+    return JSON.stringify([row[origin], row.level === 1 ? 'observation' : 'unit', row.id]);
 }
 
-export const keyModel = model => model && model + '/fact-keys-1';
+export const keyModel = model => model && model + '/fact-keys-2';
 
 function remember(cache, key, value, capacity) {
     cache.delete(key);
@@ -43,6 +46,9 @@ function restoreVectors({ann, fromVersion}) {
         if (!vectors.has(id)) vectors.set(id, []);
         vectors.get(id)[i] = vector;
     }
+    // Unique keys must fill a contiguous zero-based array for every source.
+    // An index with a missing span would otherwise suppress re-indexing.
+    if (vectors.values().reduce((n, spans) => n + spans.length, 0) !== ann.size) throw new Error('Sparse vector spans');
     return {vectors, ann, size: ann.size, version: fromVersion};
 }
 
@@ -170,6 +176,7 @@ export class BranchIndexCache {
         const cached = this.#derived.get(key);
         if (cached?.version === version) return remember(this.#derived, key, cached, 64).rows;
         const rows = await readDerived(tx, key);
+        for (const table of [rows.units, rows.summaries]) for (const row of table) if (row.generated) row[origin] = key;
         return remember(this.#derived, key, {version, rows}, 64).rows;
     }
 

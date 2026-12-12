@@ -1,12 +1,16 @@
 import {bytes} from './retrieval.mjs';
 import {textFeatures} from './text.mjs';
 import {relativeDateHeader} from './anchors.mjs';
-import {escapeTokenMarkers} from './context-window.mjs';
+import {contextLine} from './context-window.mjs';
 import {jointRerank} from './hop-search.mjs';
 
 const heading = 'Layer 1 — Chronological L1 Observation Timeline';
 const zoomHeading = 'Layer 2 — Verbatim L2 Zoom-In Excerpts';
 const chronological = (a, b) => a.timeline - b.timeline || a.id.localeCompare(b.id);
+function observationLine(row, warnings) {
+    const labels = warnings?.size ? [...new Set(row.sourceIds.map(id => warnings.get(id)))].join('') : '';
+    return contextLine('- [' + row.sourceIds.join(',') + '] ' + labels + row.content);
+}
 
 export function fitsContext(text, limits) {
     return bytes(text) <= limits.budget && (limits.tokens === undefined || limits.countTokens(text) <= limits.tokens);
@@ -47,10 +51,10 @@ function prepareTimeline({summaries, state, clock, limits, ratio, referenceTime}
             const sid = row.observation.sessionId;
             const group = date + '\0' + sid;
             if (group !== prevGroup) {
-                out.push(escapeTokenMarkers('## ' + date + ' (' + sid + ')'));
+                out.push(contextLine('## ' + date + ' (' + sid + ')'));
                 prevGroup = group;
             }
-            out.push(escapeTokenMarkers('- [' + row.sourceIds.join(',') + '] ' + row.content));
+            out.push(observationLine(row, state.warnings));
             if (checkChunks && index % 32 === 31 && !fitsContext(out.join('\n'), quota)) return;
         }
         return out.join('\n');
@@ -124,7 +128,7 @@ function selectTimeline(input, prepared) {
     const candidates = signals?.needsCount || signals?.needsSum || signals?.needsOrder ? sessionRounds(ranked) : ranked;
     let remainingBytes = quota.budget - bytes(heading), remainingTokens = quota.tokens ?? Infinity;
     for (const {row} of candidates) {
-        const entry = escapeTokenMarkers('- [' + row.sourceIds.join(',') + '] ' + row.content);
+        const entry = observationLine(row, input.state.warnings);
         if (bytes(entry) >= remainingBytes || (limits.tokens !== undefined && limits.countTokens(entry) > remainingTokens + 2)) continue;
         const trial = [...result.rows, row].sort(chronological);
         const text = render(trial);

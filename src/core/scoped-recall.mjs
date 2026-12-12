@@ -80,7 +80,7 @@ export async function recallScopedUnits({query, visible, state, keys, encoder, m
         historicalStates: [], provenance: {}, confidence: 0, shouldAbstain: true};
     const lines = [];
     function append(line) {
-        if (options.proceduralFraming) line = escapeTokenMarkers(line);
+        line = escapeTokenMarkers(line);
         const proposed = [...lines, line].join('\n');
         if (bytes(proposed) > limits.budget || (limits.countTokens?.(proposed) ?? 0) > (limits.tokens ?? Infinity)) return false;
         lines.push(line);

@@ -37,7 +37,7 @@ export async function readSnapshot(tx, scope, full) {
     if (layers.some(layer => layer.units.some(isLearnedProcedure))) {
         layers = await derivedLayers(tx, {...scope, procedural: true}, spans);
     }
-    const derived = mergeDerived(layers, scope, state);
+    const derived = mergeDerived(layers, {...scope, strictSources: true}, state);
     const observerProgress = (await visibleProgress(tx, scope, {...state, spans})).map(row => ({...row, version: 0}));
     const {erasureMarkers, redactedSources} = redactionHistory(spans, scope);
     const originals = new Map(timeline.map(event => [event.id, event]));
@@ -115,6 +115,12 @@ export async function writeSnapshot(tx, namespace, input) {
             throw new Error('Invalid snapshot parent');
         }
         await tx.put('branches', namespace, row.id, row);
+        // A scoped snapshot omits erased text. Reserve the omitted identities
+        // so a later write cannot reconnect an old dependency to new evidence.
+        const erased = [...row.redactedSources ?? [], ...row.erasureMarkers ?? []];
+        for (const id of new Set(erased.map(marker => marker.id))) {
+            await tx.put('eventIds', namespace, id, {redacted: true});
+        }
         await invalidatePersistentIndexes(tx, namespace, row.id);
     }
     let imported = 0;

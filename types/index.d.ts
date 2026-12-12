@@ -317,7 +317,7 @@ export interface Timeline {
 export interface StatsOptions extends Scope {persistCache?: boolean}
 export interface ListStaleOptions extends Scope {persistCache?: boolean}
 export interface WarmIndexesResult {
-    /** Passage counts for the namespace and encoder, including all branches. */
+    /** Visible spans with an explicit principal, branch or clock. Namespace-wide physical counts otherwise. */
     annVectors: number; keyAnnVectors: number;
     statsCached: true; procedureGraphCached: true;
 }
@@ -441,6 +441,7 @@ export class MemoryEngine {
     repairStaleProcedures(options?: RepairOptions): Promise<RepairResult>;
     timeline(options?: TimelineOptions): Promise<Timeline>;
     stats(options?: StatsOptions): Promise<Stats>;
+    /** Full backups are namespace-wide and cannot be combined with principal, branch or clock filters. */
     exportSnapshot(options?: Scope & {full?: boolean}): Promise<Snapshot>;
     importSnapshot(snapshot: Snapshot, options?: {namespace?: string}): Promise<{namespace: string; branches: number; events: number}>;
 }

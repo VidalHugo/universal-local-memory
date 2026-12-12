@@ -4,6 +4,7 @@ import {contentHash} from './extraction.mjs';
 import {nameKey} from './entity-graph.mjs';
 import {time} from './model.mjs';
 import {bytes} from './retrieval.mjs';
+import {contextLine} from './context-window.mjs';
 import {textFeatures} from './text.mjs';
 import {appendAssistedNotes, assistedReflectionRequest} from './reflection-policy.mjs';
 
@@ -277,11 +278,12 @@ export function reflectionContext(reflection, pack, {countTokens, budgetTokens =
     const notes = [], used = new Set(), seen = new Set();
     for (const {text, ids} of candidates) {
         if (seen.has(text) || ids.every(id => used.has(id))) continue;
-        const note = [...notes, text + ' [' + ids.join(', ') + ']'].join('\n');
+        const line = contextLine(text + ' [' + ids.join(', ') + ']');
+        const note = [...notes, line].join('\n');
         if (countTokens(note) > (multi || temporalQuery ? 155 : 95)) continue;
         const next = context + '\nEvidence notes:\n' + note;
         if (countTokens(next) > cap || bytes(next) > budgetBytes) continue;
-        notes.push(text + ' [' + ids.join(', ') + ']');
+        notes.push(line);
         seen.add(text);
         ids.forEach(id => used.add(id));
         if (notes.length >= (multi || temporalQuery ? 3 : 2)) break;

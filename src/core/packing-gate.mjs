@@ -44,7 +44,7 @@ export function packingGate(plan, ranked) {
     }
     function admitHop(hit, bridges) {
         if (!canWitness(hit) || !hasScore(hit) || hit.relevance < 0.012) return false;
-        const missingFacet = facets.some((facet, i) => !witnesses[i] && (hit.facetScores?.[i] ?? 0) >= 0.55);
+        const missingFacet = witnesses.some((witness, i) => !witness && (hit.facetScores?.[i] ?? 0) >= 0.55);
         if (hit.relevance < Math.max(0.15, scoreFloor, topScore * 0.4)) return missingFacet;
         const text = nameKey(hit.text);
         const via = bridges.filter(bridge => {

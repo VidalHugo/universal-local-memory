@@ -248,14 +248,14 @@ export function validateProcedureEvent(event) {
     if (feedback.reason !== undefined) identifier(feedback.reason, 'feedback reason');
 }
 
-export function feedbackIndex(active, units) {
+export function feedbackIndex(active, units, clock) {
     const index = new Map(), byId = new Map(units.map(unit => [unit.id, unit]));
     const add = (id, record) => {
         if (!index.has(id)) index.set(id, []);
         index.get(id).push(record);
     };
     for (const event of active.values()) {
-        if (event.metadata.memoryType !== 'feedback') continue;
+        if (event.metadata.memoryType !== 'feedback' || clock && !clock.allows(event)) continue;
         const data = event.metadata.feedback;
         if (!Array.isArray(data?.memoryIds) || typeof data.success !== 'boolean' || !Number.isFinite(data.reward) ||
             data.reward < 0 || data.reward > 1 || !data.scope || typeof data.scope !== 'object') continue;
@@ -266,7 +266,7 @@ export function feedbackIndex(active, units) {
     for (const unit of units) {
         if (!unit.retryOf || unit.outcome !== 'success' || unit.repairOf) continue;
         const prior = byId.get(procedureId(unit.retryOf)), event = active.get(unit.sourceIds[0]);
-        if (event && prior?.outcome === 'failure' && Object.entries(prior.scopeConditions).every(([key, condition]) =>
+        if (event && (!clock || clock.allows(event)) && prior?.outcome === 'failure' && Object.entries(prior.scopeConditions).every(([key, condition]) =>
             !Object.hasOwn(unit.scopeConditions, key) || sameData(condition, unit.scopeConditions[key]))) {
             add(prior.id, {success: false, reward: 0, scope: {...prior.scopeConditions, ...unit.scopeConditions},
                 causal: true, time: event.occurredAt, seq: event.seq});
@@ -310,26 +310,37 @@ export function utilityView(unit, index, scopeContext, active) {
     const wilsonLower = wilsonLowerBound(scopedSuccesses, scopedCount);
     const confidenceTier = cautionary || unit.outcome === 'failure' ? 'cautionary' :
         !scopedCount ? 'unverified' : wilsonLower >= 0.5 ? 'proven' : 'emerging';
-    const failureReason = confidenceTier === 'cautionary' && unit.kind === 'procedure' &&
-        (active?.get(unit.sourceIds[0])?.metadata.trajectory?.failureReason ?? failure?.reason);
+    // Ordinary events accept arbitrary metadata. Only a validated trajectory
+    // or a visible feedback record can supply the guardrail's failure reason.
+    const metadata = active?.get(unit.sourceIds[0])?.metadata;
+    const reason = metadata?.memoryType === 'trajectory' ? metadata.trajectory.failureReason : undefined;
+    const failureReason = confidenceTier === 'cautionary' && unit.kind === 'procedure' && (reason ?? failure?.reason);
     return {effectiveUtility, cautionary, wilsonLower, sampleCount: scopedCount, confidenceTier,
         ...(failureReason && {failureReason}), feedbackStats: {successCount: successes, failureCount: observations.length - successes,
             scopeCount: scopedCount, scopeUtility, globalUtility, lastOutcome: latest ? (latest.success ? 'success' : 'failure') : unit.outcome ?? null}};
 }
 
-export function formatProceduralDirective(row, {scopeContext = {}, chinese = false} = {}) {
-    const label = (en, zh) => chinese ? zh : en;
-    const line = text => (text + ' ' + JSON.stringify(row.sourceIds)).replace(/[\r\n]+/gu, ' ').replaceAll('<|', '\\u003c|');
-    const strategy = describe(row.strategy ?? row.content);
+export function procedureWarning(row, chinese) {
     if (row.status === 'stale' || row.needsVerification) {
-        return line(label('[STALE PROCEDURE — DO NOT EXECUTE WITHOUT REPAIR] ', '[流程已过期，修复前禁止执行] ') + strategy);
+        return chinese ? '[流程已过期，修复前禁止执行] ' : '[STALE PROCEDURE — DO NOT EXECUTE WITHOUT REPAIR] ';
     }
     if (row.outcome === 'failure' || row.cautionary || row.confidenceTier === 'cautionary') {
+        return chinese ? '[失败警示] ' : '[ANTI-PATTERN GUARDRAIL — AVOID] ';
+    }
+}
+
+export function formatProceduralDirective(row, {scopeContext = {}, chinese = false} = {}) {
+    const label = (en, zh) => chinese ? zh : en;
+    const line = text => (text + ' ' + JSON.stringify(row.sourceIds)).replace(/[\r\n\u0085\u2028\u2029]+/gu, ' ').replaceAll('<|', '\\u003c|');
+    const strategy = describe(row.strategy ?? row.content);
+    const warning = procedureWarning(row, chinese);
+    if (row.status === 'stale' || row.needsVerification) return line(warning + strategy);
+    if (warning) {
         // A legacy failed trajectory can have the failure reason stored as
         // its antiPattern. Show the failed action separately in that case.
         const reason = describe(row.failureReason ?? label('Not recorded', '未记录'));
         const avoid = row.antiPattern && row.antiPattern !== reason ? row.antiPattern : strategy;
-        return line(label('[ANTI-PATTERN GUARDRAIL — AVOID] Avoid: ', '[失败警示] 避免：') + avoid +
+        return line(warning + label('Avoid: ', '避免：') + avoid +
             label(' | Failure reason: ', ' | 失败原因：') + reason);
     }
     const conditions = row.scopeConditions ?? {};

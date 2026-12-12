@@ -56,7 +56,8 @@ export function recallPack({state, chosen, historical, derived, derivedScores, o
         if (index < 0) continue;
         const [{row, score, size}] = rows.splice(index, 1);
         result[group].push({...structuredClone(row), score});
-        if (row.generated || row.type === 'relation') result.provenance[row.id] = [...row.sourceIds];
+        if (row.generated || row.type === 'relation') Object.defineProperty(result.provenance, row.id,
+            {value: [...row.sourceIds], enumerable: true, configurable: true, writable: true});
         result.confidence = Math.max(result.confidence, row.rankingMultiplier === undefined ? score : Math.min(1, score));
         available -= size;
         remaining -= size;
