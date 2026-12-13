@@ -2,7 +2,7 @@
 
 All notable milestones of **Universal Local-First Memory Engine (ULM)** are documented here.
 
-## [1.0.0] — Unreleased
+## [1.0.0] — 2026-12-13
 
 - Added Fast-V3 and Hyper-V2, evidence ledgers, structured observations, near-miss checks and procedural directives.
 - Exposed HNSW, ledger and abstention helpers in both SDK entry points with strict TypeScript definitions.
